@@ -10,6 +10,12 @@ const inter = Inter({ subsets: ['latin', 'cyrillic'] });
 export const metadata: Metadata = {
   title: 'BOSTONCREW.RU',
   description: 'Поиск треков, чарты, плейлисты',
+  keywords: 'поиск музыки, muzvizor ,скачать mp3, музыка по жанрам, треки онлайн, музыкальная библиотека',
+  openGraph: {
+    title: 'Поиск музыки - скачать MP3 бесплатно',
+    description: 'Тысячи треков для прослушивания и скачивания',
+    type: 'website',
+  },
 };
 
 export default function RootLayout({
