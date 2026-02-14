@@ -143,6 +143,12 @@ const PLAYLISTS = [
     title: '12 июня — День России',
     url: 'https://storage.yandexcloud.net/muzvizor-storage/375-12-iiunia-den-rossii.zip',
     category: 'Праздники'
+  },
+    {
+    id: '192',
+    title: 'Детские зарубежные',
+    url: 'https://storage.yandexcloud.net/muzvizor-storage/192-detskie-zarubezhnye.zip',
+    category: 'Детские'
   }
 ];
 
