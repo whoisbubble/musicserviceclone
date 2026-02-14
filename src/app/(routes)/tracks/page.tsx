@@ -9,7 +9,7 @@ import Loader from '@/app/components/ui/Loader';
 import { useTracks } from '@/app/hooks/useTracks';
 import { TrackFilterState } from '@/app/lib/types';
 
-const ITEMS_PER_PAGE = 20;
+const ITEMS_PER_PAGE = 50;
 
 const initialFilters: TrackFilterState = {
   search: '',

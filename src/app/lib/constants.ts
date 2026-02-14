@@ -1,8 +1,7 @@
 // СТАДИИ
 export const STAGES = [
   { value: 'prime', label: 'Prime', color: 'bg-purple-100 text-purple-800' },
-  { value: 'warmup', label: 'Warm Up', color: 'bg-orange-100 text-orange-800' },
-  { value: 'deep', label: 'Deep', color: 'bg-blue-100 text-blue-800' }
+  { value: 'warmup', label: 'Warm Up', color: 'bg-orange-100 text-orange-800' }
 ];
 
 // ТОНАЛЬНОСТИ

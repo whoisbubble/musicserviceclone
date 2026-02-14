@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Disc, Search, BarChart3, ListMusic, Heart } from 'lucide-react';
+import { Disc, Search, BarChart3, ListMusic, Heart, Beef, BadgeRussianRuble } from 'lucide-react';
 import { DONATE_URL } from '@/app/lib/constants';
 
 export default function Header() {
@@ -19,7 +19,7 @@ export default function Header() {
       <div className="container mx-auto px-4 py-3">
         <div className="flex items-center justify-between">
           <Link href="/tracks" className="flex items-center gap-2">
-            <Disc className="w-7 h-7 text-purple-600" />
+            <Beef className="w-7 h-7 text-purple-600" />
             <span className="text-xl font-black tracking-tight">
               BOSTONCREW.RU
             </span>
@@ -53,8 +53,8 @@ export default function Header() {
               rel="noopener noreferrer"
               className="flex items-center gap-2 px-4 py-2 ml-2 bg-pink-50 text-pink-600 rounded-lg hover:bg-pink-100 transition"
             >
-              <Heart className="w-4 h-4" />
-              <span className="text-sm font-medium hidden sm:inline">Донат</span>
+              <BadgeRussianRuble className="w-4 h-4" />
+              <span className="text-sm font-medium hidden sm:inline">Бабки</span>
             </a>
           </nav>
         </div>
