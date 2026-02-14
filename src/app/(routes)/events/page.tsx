@@ -149,6 +149,84 @@ const PLAYLISTS = [
     title: 'Детские зарубежные',
     url: 'https://storage.yandexcloud.net/muzvizor-storage/192-detskie-zarubezhnye.zip',
     category: 'Детские'
+  }, //
+    {
+    id: '1451',
+    title: 'Рок, Хесоям Прайм',
+    url: 'https://storage.yandexcloud.net/muzvizor-storage/1451-h3s0yam-rock-prime-time.zip',
+    category: 'Рок'
+  },
+    {
+    id: '706',
+    title: 'MTV: Rock',
+    url: 'https://storage.yandexcloud.net/muzvizor-storage/706-mtv-rock.zip',
+    category: 'Рок'
+  },
+    {
+    id: "ricky-mix-1",
+    title: "Ricky Stark - ФОРС-МАЖОРНЫЙ МИКС №1 (Hip-Hop)",
+    url: "https://storage.yandexcloud.net/muzvizor-storage/Ricky%20Stark%20-%20%D0%A4%D0%9E%D0%A0%D0%A1-%D0%9C%D0%90%D0%96%D0%9E%D0%A0%D0%9D%D0%AB%D0%99%20%D0%9C%D0%98%D0%9A%D0%A1%20%E2%84%961%20%28Hip-Hop%29.mp3",
+    category: "MIX"
+  },
+  {
+    id: "ricky-mix-2",
+    title: "Ricky Stark - ФОРС-МАЖОРНЫЙ МИКС №2 (Open Format)",
+    url: "https://storage.yandexcloud.net/muzvizor-storage/Ricky%20Stark%20-%20%D0%A4%D0%9E%D0%A0%D0%A1-%D0%9C%D0%90%D0%96%D0%9E%D0%A0%D0%9D%D0%AB%D0%99%20%D0%9C%D0%98%D0%9A%D0%A1%20%E2%84%962%20%28Open%20Format%29.mp3",
+    category: "MIX"
+  },
+  {
+    id: "ricky-mix-3",
+    title: "Ricky Stark - ФОРС-МАЖОРНЫЙ МИКС №3 (Rus Pop)",
+    url: "https://storage.yandexcloud.net/muzvizor-storage/Ricky%20Stark%20-%20%D0%A4%D0%9E%D0%A0%D0%A1-%D0%9C%D0%90%D0%96%D0%9E%D0%A0%D0%9D%D0%AB%D0%99%20%D0%9C%D0%98%D0%9A%D0%A1%20%E2%84%963%20%28Rus%20Pop%29.mp3",
+    category: "MIX"
+  },
+  {
+    id: "ricky-mix-11",
+    title: "Ricky Stark - ФОРС-МАЖОРНЫЙ МИКС №11 (Hype Pop)",
+    url: "https://storage.yandexcloud.net/muzvizor-storage/Ricky%20Stark%20-%20%D0%A4%D0%9E%D0%A0%D0%A1-%D0%9C%D0%90%D0%96%D0%9E%D0%A0%D0%9D%D0%AB%D0%99%20%D0%9C%D0%98%D0%9A%D0%A1%20%E2%84%9611%20%28Hype%20Pop%29.mp3",
+    category: "MIX"
+  },
+  {
+    id: "ricky-mix-17",
+    title: "Ricky Stark - ФОРС-МАЖОРНЫЙ МИКС №17 (Rus POP Prime)",
+    url: "https://storage.yandexcloud.net/muzvizor-storage/Ricky%20Stark%20-%20%D0%A4%D0%9E%D0%A0%D0%A1-%D0%9C%D0%90%D0%96%D0%9E%D0%A0%D0%9D%D0%AB%D0%99%20%D0%9C%D0%98%D0%9A%D0%A1%20%E2%84%9617%20%28Rus%20POP%20Prime%29.mp3",
+    category: "MIX"
+  },
+  {
+    id: "ricky-mix-18",
+    title: "Ricky Stark - ФОРС-МАЖОРНЫЙ МИКС №18 (Rus POP Prime)",
+    url: "https://storage.yandexcloud.net/muzvizor-storage/Ricky%20Stark%20-%20%D0%A4%D0%9E%D0%A0%D0%A1-%D0%9C%D0%90%D0%96%D0%9E%D0%A0%D0%9D%D0%AB%D0%99%20%D0%9C%D0%98%D0%9A%D0%A1%20%E2%84%9618%20%28Rus%20POP%20Prime%29.mp3",
+    category: "MIX"
+  },
+  {
+    id: "1680",
+    title: "MTV: Pop Russia",
+    url: "https://storage.yandexcloud.net/muzvizor-storage/1680-mtv-pop-russia.zip",
+    category: "Pop"
+  },
+  {
+    id: "705",
+    title: "MTV: Pop Dance",
+    url: "https://storage.yandexcloud.net/muzvizor-storage/705-mtv-pop-dance.zip",
+    category: "Dance"
+  },
+  {
+    id: "702",
+    title: "MTV: Hip-Hop & RNB",
+    url: "https://storage.yandexcloud.net/muzvizor-storage/702-mtv-hip-hop-rb.zip",
+    category: "Hip-Hop"
+  },
+  {
+    id: "704",
+    title: "MTV: Oldschool Big Beat",
+    url: "https://storage.yandexcloud.net/muzvizor-storage/704-mtv-oldschool-big-beat.zip",
+    category: "Electronic"
+  },
+  {
+    id: "143",
+    title: "MuzVizor: Клубные хиты эпохи нулевых (compiled by Ricky Stark)",
+    url: "https://storage.yandexcloud.net/muzvizor-storage/143-muzvizor-klubnye-khity-epokhi-nulevykh-compiled-by-ricky-stark.zip",
+    category: "Dance"
   }
 ];
 
