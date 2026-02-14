@@ -227,6 +227,12 @@ const PLAYLISTS = [
     title: "MuzVizor: Клубные хиты эпохи нулевых (compiled by Ricky Stark)",
     url: "https://storage.yandexcloud.net/muzvizor-storage/143-muzvizor-klubnye-khity-epokhi-nulevykh-compiled-by-ricky-stark.zip",
     category: "Dance"
+  },
+  {
+    id: "708",
+    title: "MTV: Медляки",
+    url: "https://storage.yandexcloud.net/muzvizor-storage/708-mtv-medliaki.zip",
+    category: "Pop"
   }
 ];
 
