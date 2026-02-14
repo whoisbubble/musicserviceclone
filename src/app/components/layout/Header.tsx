@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Disc, Search, BarChart3, ListMusic, Heart, Beef, BadgeRussianRuble } from 'lucide-react';
+import { Disc, Search, BarChart3, ListMusic, Heart, Beef, BadgeRussianRuble, DownloadIcon, SearchIcon, SearchSlash } from 'lucide-react';
 import { DONATE_URL } from '@/app/lib/constants';
 
 export default function Header() {
@@ -12,6 +12,8 @@ export default function Header() {
     { href: '/tracks', label: 'Поиск треков', icon: Search },
     { href: '/chart', label: 'Чарт', icon: BarChart3 },
     { href: '/playlists', label: 'Плейлисты', icon: ListMusic },
+    { href: '/events', label: 'Event', icon: DownloadIcon },
+    { href: '/mussearch', label: 'MusSearch', icon: SearchSlash },
   ];
 
   return (

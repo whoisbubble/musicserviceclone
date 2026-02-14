@@ -57,6 +57,10 @@ export function useTracks(filters: TrackFilterState) {
     if (filters.hits) {
       params.onlyHits = true;
     }
+
+    if (filters.top) {
+      params.onlyTop = true;
+    }
     
     return params;
   };

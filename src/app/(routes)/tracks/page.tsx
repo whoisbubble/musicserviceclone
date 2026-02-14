@@ -20,6 +20,7 @@ const initialFilters: TrackFilterState = {
   key: [],
   language: [],
   hits: false,
+  top: false,
   page: 1,
 };
 

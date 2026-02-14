@@ -52,6 +52,7 @@ export interface TrackFilterState {
   key: string[];
   language: string[];
   hits: boolean;
+  top: boolean; // <-- НОВОЕ ПОЛЕ
   page: number;
 }
 

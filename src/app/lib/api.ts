@@ -21,6 +21,7 @@ export const api = {
     bpm_min?: number;
     bpm_max?: number;
     onlyHits?: boolean;
+    onlyTop?: boolean; // <-- НОВЫЙ ПАРАМЕТР
   } = {}) {
     const searchParams = new URLSearchParams();
     searchParams.append('path', 'tracks');
@@ -44,6 +45,8 @@ export const api = {
     if (params.bpm_min) searchParams.append('bpm_min', params.bpm_min.toString());
     if (params.bpm_max) searchParams.append('bpm_max', params.bpm_max.toString());
     if (params.onlyHits) searchParams.append('onlyHits', 'true');
+
+    if (params.onlyTop) searchParams.append('onlyTop', 'true'); // <-- НОВАЯ СТРОКА
     
     const response = await axios.get<TracksResponse>(
       `${PROXY_BASE}?${searchParams.toString()}`

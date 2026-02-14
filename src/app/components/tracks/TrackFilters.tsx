@@ -197,17 +197,28 @@ const toggleGenre = (genreId: number) => {
             </div>
           </div>
 
-          <div className="flex items-center">
-            <input
-              type="checkbox"
-              id="hits"
-              checked={filters.hits}
-              onChange={(e) => onChange({ hits: e.target.checked })}
-              className="w-4 h-4 text-purple-600 rounded border-gray-300"
-            />
-            <label htmlFor="hits" className="ml-2 text-sm text-gray-700">
-              Только хиты
-            </label>
+          <div className="flex gap-2">
+            <button
+              onClick={() => onChange({ hits: !filters.hits, page: 1 })}
+              className={`px-3 py-1.5 rounded-full text-xs transition flex items-center gap-1
+                ${filters.hits 
+                  ? 'bg-purple-600 text-white' 
+                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                }`}
+            >
+              🏆 Хиты {filters.hits && '✓'}
+            </button>
+            
+            {/* <button
+              onClick={() => onChange({ top: !filters.top, page: 1 })}
+              className={`px-3 py-1.5 rounded-full text-xs transition flex items-center gap-1
+                ${filters.top 
+                  ? 'bg-purple-600 text-white' 
+                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                }`}
+            >
+              🔥 ТОП {filters.top && '✓'}
+            </button> */}
           </div>
 
           <button
@@ -220,6 +231,7 @@ const toggleGenre = (genreId: number) => {
               key: [],
               language: [],
               hits: false,
+              top: false,
               page: 1
             })}
             className="text-sm text-red-600 hover:text-red-800 transition"
