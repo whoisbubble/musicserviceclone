@@ -4,6 +4,7 @@ import './globals.css';
 import Header from '@/app/components/layout/Header';
 import Footer from '@/app/components/layout/Footer';
 import QueryProvider from '@/app/components/providers/QueryProvider';
+import UpdateNotice from './components/ui/UpdateNotice';
 
 const inter = Inter({ subsets: ['latin', 'cyrillic'] });
 
@@ -30,6 +31,16 @@ export default function RootLayout({
           <div className="min-h-screen flex flex-col">
             <Header />
             <main className="flex-1 container mx-auto px-4 py-8">
+              
+
+            {/* Уведомление об обновлениях */}
+            <UpdateNotice 
+              message="🎉 Добавлена возможность скачивать плейлисты архивом! Нажимай «Попробовать скачать» на странице плейлиста."
+              storageKey="update-notice-v2" // Новая версия = покажется снова
+            />
+
+
+
               {children}
             </main>
             <Footer />

@@ -4,26 +4,28 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import TrackCard from '@/app/components/tracks/TrackCard';
 import Loader from '@/app/components/ui/Loader';
-import { ArrowLeft, Download } from 'lucide-react';
+import { ArrowLeft, Download, Archive } from 'lucide-react';
 import Link from 'next/link';
 import { api } from '@/app/lib/api';
+import { generateArchiveUrl } from '@/app/lib/slugify';
 
 interface PlaylistDetail {
   id: number;
   title: string;
   description: string;
   thumbnail: string;
-  tracks: Array<any>; // Track[]
+  tracks: Array<any>;
   count: number;
 }
 
 export default function PlaylistDetailPage() {
   const params = useParams();
-  const playlistId = params.id;
+  const playlistId = params.id as string;
   
   const [playlist, setPlaylist] = useState<PlaylistDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [downloading, setDownloading] = useState(false);
+  const [tryingArchive, setTryingArchive] = useState(false);
 
   useEffect(() => {
     const fetchPlaylist = async () => {
@@ -63,6 +65,21 @@ export default function PlaylistDetailPage() {
     }
   };
 
+  const handleTryArchive = () => {
+    if (!playlist) return;
+    
+    setTryingArchive(true);
+    
+    // Генерируем ссылку на основе ID и названия плейлиста
+    const archiveUrl = generateArchiveUrl(playlist.id, playlist.title);
+    
+    // Открываем ссылку — если архив существует, скачается, если нет — будет 404
+    window.open(archiveUrl, '_blank');
+    
+    // Просто убираем состояние через секунду (для визуальной обратной связи)
+    setTimeout(() => setTryingArchive(false), 1000);
+  };
+
   if (loading) return <Loader />;
   
   if (!playlist) {
@@ -85,14 +102,33 @@ export default function PlaylistDetailPage() {
           Назад
         </Link>
         
-        <button
-          onClick={handleDownloadAll}
-          disabled={downloading || !playlist.tracks?.length}
-          className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition disabled:opacity-50 flex items-center gap-2"
-        >
-          <Download className="w-4 h-4" />
-          {downloading ? 'Скачивание...' : `Скачать все (${playlist.tracks?.length || 0})`}
-        </button>
+        <div className="flex gap-2">
+          {/* Новая кнопка "Попробовать скачать" — всегда активна, без проверок */}
+          <button
+            onClick={handleTryArchive}
+            disabled={tryingArchive}
+            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition disabled:opacity-50 flex items-center gap-2"
+            title="Попробовать скачать ZIP-архив (если он существует)"
+          >
+            <Archive className="w-4 h-4" />
+            {tryingArchive ? 'Пробуем...' : 'Попробовать скачать'}
+          </button>
+
+          {/* Существующая кнопка скачивания треков */}
+          <button
+            onClick={handleDownloadAll}
+            disabled={downloading || !playlist.tracks?.length}
+            className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition disabled:opacity-50 flex items-center gap-2"
+          >
+            <Download className="w-4 h-4" />
+            {downloading ? 'Скачивание...' : `Скачать треки (${playlist.tracks?.length || 0})`}
+          </button>
+
+        </div>
+      </div>
+      <div className="flex justify-center">
+          <p className="opacity-40"> Архив скачается, если он уже скачивался кем-либо на сайте muzvizor.com и для него найдётся ссылка через наш алгоритм, иначе ничего не произойдёт :/</p>
+
       </div>
 
       {/* Информация о плейлисте */}
@@ -113,7 +149,7 @@ export default function PlaylistDetailPage() {
 
       {/* Список треков */}
       <div className="space-y-4">
-        <h2 className="text-xl font-semibold">Треки в плейлисте</h2>
+        <h2 className="text-xl font-semibold">Треки в плейлисте (не все, чтобы скачать все нужно попытать удачу и попробовать скачать архив :3)</h2>
         {playlist.tracks?.map((track) => (
           <TrackCard key={track.id} track={track} />
         ))}
