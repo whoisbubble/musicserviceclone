@@ -1,0 +1,42 @@
+generator client {
+  provider   = "prisma-client-js"
+  engineType = "binary"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+
+  entitlement  Entitlement?
+  payments     Payment[]
+}
+
+model Entitlement {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  lifetimeAccess Boolean  @default(false)
+  paidAt         DateTime?
+
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Payment {
+  id            String   @id @default(cuid())
+  userId        String
+  transactionId String   @unique
+  status        String   @default("PENDING")
+  amount        Int
+  currency      String   @default("RUB")
+  createdAt     DateTime @default(now())
+  confirmedAt   DateTime?
+
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
