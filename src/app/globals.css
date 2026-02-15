@@ -16,3 +16,7 @@
 .animate-slide-up {
   animation: slide-up 0.3s ease-out;
 }
+
+.prose {
+  max-width: 65ch;
+}
