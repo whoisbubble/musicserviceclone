@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import TrackCard from '@/app/components/tracks/TrackCard';
 import Loader from '@/app/components/ui/Loader';
-import { ArrowLeft, Download, Archive } from 'lucide-react';
+import { ArrowLeft, Download, Archive, LucideCannabis } from 'lucide-react';
 import Link from 'next/link';
 import { api } from '@/app/lib/api';
 import { generateArchiveUrl } from '@/app/lib/slugify';
@@ -111,7 +111,7 @@ export default function PlaylistDetailPage() {
             title="Попробовать скачать ZIP-архив (если он существует)"
           >
             <Archive className="w-4 h-4" />
-            {tryingArchive ? 'Пробуем...' : 'Попробовать скачать'}
+            {tryingArchive ? 'Пробуем...' : `Попробовать скачать полный архив (${playlist.count || 0})`}
           </button>
 
           {/* Существующая кнопка скачивания треков */}
@@ -121,14 +121,16 @@ export default function PlaylistDetailPage() {
             className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition disabled:opacity-50 flex items-center gap-2"
           >
             <Download className="w-4 h-4" />
-            {downloading ? 'Скачивание...' : `Скачать треки (${playlist.tracks?.length || 0})`}
+            {downloading ? 'Скачивание...' : `Скачать образцы треков (${playlist.tracks?.length || 0})`}
           </button>
 
         </div>
       </div>
       <div className="flex justify-center">
           <p className="opacity-40"> Архив скачается, если он уже скачивался кем-либо на сайте muzvizor.com и для него найдётся ссылка через наш алгоритм, иначе ничего не произойдёт :/</p>
-
+      </div>
+            <div className="flex justify-center">
+          <p className="opacity-40"> Попытай удачу</p><LucideCannabis className="opacity-40 ml-1"></LucideCannabis>
       </div>
 
       {/* Информация о плейлисте */}
@@ -149,7 +151,7 @@ export default function PlaylistDetailPage() {
 
       {/* Список треков */}
       <div className="space-y-4">
-        <h2 className="text-xl font-semibold">Треки в плейлисте (не все, чтобы скачать все нужно попытать удачу и попробовать скачать архив :3)</h2>
+        <h2 className="text-xl font-semibold">Образцы треков</h2>
         {playlist.tracks?.map((track) => (
           <TrackCard key={track.id} track={track} />
         ))}

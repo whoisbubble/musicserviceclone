@@ -6,8 +6,7 @@ export default function Footer() {
     <footer className="border-t mt-16 bg-gray-50">
       <div className="container mx-auto px-4 py-8">
         <div className="max-w-3xl mx-auto text-center space-y-6">
-          
-          <DonateButton />
+        
 
           {/* Юридические ссылки */}
           <div className="flex justify-center gap-4 text-sm text-gray-600 flex-wrap">

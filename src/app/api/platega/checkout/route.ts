@@ -17,7 +17,8 @@ export async function POST() {
   const appUrl = process.env.APP_URL!;
   const paymentMethod = Number(process.env.PLATEGA_PAYMENT_METHOD ?? "2");
 
-  const amount = 299;
+  const amount = Number(process.env.PRICE_RUB ?? "299");
+
   const currency = "RUB";
 
   const payload = JSON.stringify({ userId, product: "lifetime_299" });

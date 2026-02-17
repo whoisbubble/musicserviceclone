@@ -42,10 +42,10 @@ export default function PlaylistsPage() {
   return (
     <div className="space-y-6">
                 {/* Популярные запросы */}
-        <h1 className="text-xl">Плейлисты (пробные версии)</h1>
-        <p>Быстрый запрос по жанру:</p>
+        <h1 className="text-xl">Плейлисты</h1>
+        <p>Быстрый запрос:</p>
         <div className="flex flex-wrap items-center gap-2 mt-2">
-        {['pop', 'hip hop', 'house', 'techno', 'bass', 'rnb', 'disco'].map((term) => (
+        {['pop', 'hip hop', 'house', 'techno', 'bass', 'rnb', 'disco', 'blend', 'mtv'].map((term) => (
             <button
             key={term}
             onClick={() => handleSearch(term)}

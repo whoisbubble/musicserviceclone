@@ -5,6 +5,8 @@ import { usePathname } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { Disc, Search, BarChart3, ListMusic, Heart, Beef, BadgeRussianRuble, DownloadIcon, SearchIcon, SearchSlash, Menu, X } from 'lucide-react';
 import { DONATE_URL } from '@/app/lib/constants';
+import { signOut } from "next-auth/react";
+import { LogOut } from "lucide-react";
 
 export default function Header() {
   const pathname = usePathname();
@@ -45,15 +47,16 @@ export default function Header() {
             </Link>
 
             <div className="flex items-center gap-2">
-              {/* Кнопка доната (всегда видна) */}
-              <a
-                href={DONATE_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-1 px-3 py-2 bg-pink-50 text-pink-600 rounded-lg hover:bg-pink-100 transition"
+
+
+              {/*Выход*/}
+              <button
+                onClick={() => signOut({ callbackUrl: "/login" })}
+                className="flex items-center gap-1 px-3 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition"
               >
-                <BadgeRussianRuble className="w-4 h-4" />
-              </a>
+                <LogOut className="w-4 h-4" />
+              </button>
+
 
               {/* Бургер-меню */}
               <button
@@ -128,15 +131,17 @@ export default function Header() {
               );
             })}
             
-            <a
-              href={DONATE_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-2 px-4 py-2 ml-2 bg-pink-50 text-pink-600 rounded-lg hover:bg-pink-100 transition"
+            <button
+              onClick={() => signOut({ callbackUrl: "/login" })}
+              className="flex items-center gap-2 px-4 py-2 ml-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition"
             >
-              <BadgeRussianRuble className="w-4 h-4" />
-              <span className="text-sm font-medium hidden sm:inline">Бабки</span>
-            </a>
+              <LogOut className="w-4 h-4" />
+              <span className="text-sm font-medium hidden sm:inline">
+                Выйти
+              </span>
+            </button>
+
+
           </nav>
         </div>
       </div>
