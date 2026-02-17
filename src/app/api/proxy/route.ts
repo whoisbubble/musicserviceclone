@@ -2,9 +2,12 @@ import { NextRequest, NextResponse } from 'next/server';
 
 const MUZVIZOR_API = 'https://muzvizor.com/api/v1';
 
-// Простой кеш только для плейлистов
+// Кеш для плейлистов
 const cache = new Map();
 const CACHE_TTL = 2 * 60 * 1000; // 2 минуты
+
+// Токен из .env.local (один и тот же для обоих заголовков)
+const AUTH_TOKEN = process.env.MUZVIZOR_TOKEN || '';
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
@@ -17,11 +20,12 @@ export async function GET(request: NextRequest) {
   const params = new URLSearchParams(searchParams);
   params.delete('path');
   
-  // Кешируем только плейлисты
-  const shouldCache = path.includes('playlists/') && !path.includes('check_archive');
+  // Определяем тип запроса
+  const isCheckArchive = path.includes('check_archive');
+  const shouldCache = path.includes('playlists/') && !isCheckArchive;
   const cacheKey = shouldCache ? `${path}?${params.toString()}` : '';
 
-  // Проверяем кеш только для плейлистов
+  // Проверяем кеш только для обычных плейлистов
   if (shouldCache) {
     const cached = cache.get(cacheKey);
     if (cached && cached.expires > Date.now()) {
@@ -34,9 +38,6 @@ export async function GET(request: NextRequest) {
     const url = `${MUZVIZOR_API}/${path}${params.toString() ? '?' + params.toString() : ''}`;
     console.log('Proxying GET:', url);
 
-    // Читаем токен из переменных окружения
-    const API_TOKEN = process.env.MUZVIZOR_TOKEN;
-    
     // Базовые заголовки
     const headers: HeadersInit = {
       'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:147.0) Gecko/20100101 Firefox/147.0',
@@ -47,35 +48,42 @@ export async function GET(request: NextRequest) {
       'Sec-Fetch-Dest': 'empty',
       'Sec-Fetch-Mode': 'cors',
       'Sec-Fetch-Site': 'same-origin',
-      'Sec-GPC': '1',
       'Priority': 'u=0'
     };
     
-    // Если токен есть — добавляем авторизацию
-    if (API_TOKEN) {
-      headers['Authorization'] = `Token ${API_TOKEN}`;
-      headers['Cookie'] = `token=${API_TOKEN}`;
+    // Для check_archive добавляем ОБА заголовка авторизации
+    if (isCheckArchive) {
+      if (AUTH_TOKEN) {
+        headers['Authorization'] = `Token ${AUTH_TOKEN}`;
+        headers['Cookie'] = `token=${AUTH_TOKEN}`; // Тот же токен в куки
+        console.log('🔑 Added auth headers for archive check');
+      } else {
+        console.log('⚠️ No AUTH_TOKEN in .env, archive check may fail');
+      }
+    } else {
+      console.log('🌐 No auth for regular request');
     }
 
     const response = await fetch(url, { headers });
 
     if (!response.ok) {
+      // Для 401/403 не кешируем ошибку
       return NextResponse.json(
-        { error: 'API error' },
+        { error: 'API error', status: response.status },
         { status: response.status }
       );
     }
 
     const data = await response.json();
 
-    // Сохраняем в кеш
-    if (shouldCache) {
+    // Сохраняем в кеш (только обычные плейлисты)
+    if (shouldCache && response.ok) {
       cache.set(cacheKey, {
         data,
         expires: Date.now() + CACHE_TTL
       });
       
-      // Очищаем старые записи (раз в 10 запросов)
+      // Очистка старых записей
       if (Math.random() < 0.1) {
         const now = Date.now();
         for (const [key, value] of cache.entries()) {
@@ -108,8 +116,6 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     
-    const API_TOKEN = process.env.MUZVIZOR_TOKEN;
-    
     const headers: HeadersInit = {
       'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:147.0) Gecko/20100101 Firefox/147.0',
       'Accept': 'application/json, text/plain, */*',
@@ -118,9 +124,10 @@ export async function POST(request: NextRequest) {
       'Connection': 'keep-alive',
     };
 
-    if (API_TOKEN) {
-      headers['Authorization'] = `Token ${API_TOKEN}`;
-      headers['Cookie'] = `token=${API_TOKEN}`;
+    // Для POST тоже может понадобиться авторизация (например, логин)
+    if (AUTH_TOKEN) {
+      headers['Authorization'] = `Token ${AUTH_TOKEN}`;
+      headers['Cookie'] = `token=${AUTH_TOKEN}`;
     }
 
     const response = await fetch(`${MUZVIZOR_API}/${path}`, {
