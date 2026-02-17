@@ -13,7 +13,7 @@ export default function PayPage() {
       const r = await fetch("/api/platega/checkout", { method: "POST" });
       const data = await r.json().catch(() => ({}));
       if (!r.ok || !data.ok || !data.redirectUrl) {
-        setErr("Не удалось создать оплату. Проверь настройки Platega в .env");
+        setErr("Не удалось создать оплату.");
         return;
       }
       window.location.href = data.redirectUrl;
