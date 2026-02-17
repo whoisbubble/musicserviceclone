@@ -7,6 +7,8 @@ import { Disc, Search, BarChart3, ListMusic, Heart, Beef, BadgeRussianRuble, Dow
 import { DONATE_URL } from '@/app/lib/constants';
 import { signOut } from "next-auth/react";
 import { LogOut } from "lucide-react";
+import { useSession } from "next-auth/react";
+
 
 export default function Header() {
   const pathname = usePathname();
@@ -33,6 +35,9 @@ export default function Header() {
     { href: '/mussearch', label: 'MusSearch', icon: SearchSlash },
   ];
 
+  const { data: session } = useSession();
+
+
   // Мобильная версия (бургер-меню)
   if (isMobile) {
     return (
@@ -50,12 +55,14 @@ export default function Header() {
 
 
               {/*Выход*/}
-              <button
+              {session && (
+              <button  
                 onClick={() => signOut({ callbackUrl: "/login" })}
                 className="flex items-center gap-1 px-3 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition"
               >
                 <LogOut className="w-4 h-4" />
               </button>
+              )}
 
 
               {/* Бургер-меню */}
@@ -131,6 +138,7 @@ export default function Header() {
               );
             })}
             
+          {session && (
             <button
               onClick={() => signOut({ callbackUrl: "/login" })}
               className="flex items-center gap-2 px-4 py-2 ml-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition"
@@ -140,6 +148,8 @@ export default function Header() {
                 Выйти
               </span>
             </button>
+          )}
+
 
 
           </nav>
