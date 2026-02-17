@@ -127,10 +127,10 @@ export default function PlaylistDetailPage() {
         </div>
       </div>
       <div className="flex justify-center">
-          <p className="opacity-40"> Архив скачается, если он уже скачивался кем-либо на сайте muzvizor.com и для него найдётся ссылка через наш алгоритм, иначе ничего не произойдёт :/</p>
+          <p className="opacity-40">Архив скачается, если он уже скачивался кем-либо на сайте muzvizor.com и для него найдётся ссылка через наш алгоритм, иначе ничего не произойдёт :/</p>
       </div>
             <div className="flex justify-center">
-          <p className="opacity-40"> Попытай удачу</p><LucideCannabis className="opacity-40 ml-1"></LucideCannabis>
+          <p className="opacity-40">Плейлисты достаточно защищены, так что мы испоользуем алгоритмы подбора и удачу, если не скачалось сейчас, может скачается потом? Попытай удачу</p><LucideCannabis className="opacity-40 ml-1"></LucideCannabis>
       </div>
 
       {/* Информация о плейлисте */}

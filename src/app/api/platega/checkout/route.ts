@@ -33,7 +33,7 @@ export async function POST() {
     body: JSON.stringify({
       paymentMethod,
       paymentDetails: { amount, currency },
-      description: "Lifetime access — 299 RUB",
+      description: "MusicAccess — 299 RUB",
       return: `${appUrl}/pay/success`,
       failedUrl: `${appUrl}/pay/failed`,
       payload,

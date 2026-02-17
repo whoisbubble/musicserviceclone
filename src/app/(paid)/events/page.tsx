@@ -250,9 +250,9 @@ export default function EventsPage() {
     <div className="space-y-8">
       {/* Шапка */}
       <div>
-        <h1 className="text-3xl font-bold mb-2">Ссылки на скачиваемые плейлисты</h1>
+        <h1 className="text-3xl font-bold mb-2">Ссылки на некоторые плейлисты</h1>
         <p className="text-gray-600">
-          Здесь собраны плейлисты, которые уже скачивались и админ посчитал их хорошими :)
+          Здесь собраны некоторые плейлисты, которые скорее всего могут скачаться(не гарантированно)
         </p>
       </div>
 
