@@ -7,7 +7,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "grant": "tsx scripts/grant.ts"
+    "grant": "tsx scripts/grant.ts",
+    "stats": "tsx scripts/stats.ts",
+    "users": "tsx scripts/users.ts",
+    "find-user": "tsx scripts/find-user.ts"
   },
   "dependencies": {
     "@prisma/adapter-better-sqlite3": "^7.4.0",
