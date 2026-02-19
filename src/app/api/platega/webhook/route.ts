@@ -33,12 +33,28 @@ export async function POST(req: Request) {
   });
 
   if (body.status === "CONFIRMED") {
-    await prisma.entitlement.upsert({
-      where: { userId: payment.userId },
-      update: { lifetimeAccess: true, paidAt: new Date() },
-      create: { userId: payment.userId, lifetimeAccess: true, paidAt: new Date() },
-    });
-  }
+  const DAYS = Number(process.env.SUBSCRIPTION_DAYS ?? "30");
+
+  const current = await prisma.entitlement.findUnique({
+    where: { userId: payment.userId },
+  });
+
+  const now = new Date();
+
+  // если подписка активна — продлеваем от текущего accessUntil,
+  // иначе — начинаем от "сейчас"
+  const base =
+    current?.accessUntil && current.accessUntil > now ? current.accessUntil : now;
+
+  const newUntil = new Date(base.getTime() + DAYS * 24 * 60 * 60 * 1000);
+
+  await prisma.entitlement.upsert({
+    where: { userId: payment.userId },
+    update: { accessUntil: newUntil, paidAt: now },
+    create: { userId: payment.userId, accessUntil: newUntil, paidAt: now },
+  });
+}
+
 
   return new NextResponse(null, { status: 200 });
 }

@@ -10,15 +10,23 @@ async function main() {
     select: {
       email: true,
       createdAt: true,
-      entitlement: { select: { lifetimeAccess: true, paidAt: true } },
+      entitlement: { select: { accessUntil: true, paidAt: true } },
     },
   });
 
   for (const u of users) {
-    const paid = u.entitlement?.lifetimeAccess ? "PAID" : "FREE";
+    const active =
+      !!u.entitlement?.accessUntil &&
+      new Date(u.entitlement.accessUntil).getTime() > Date.now();
+
+    const status = active ? "ACTIVE" : "INACTIVE";
+    const until = u.entitlement?.accessUntil
+      ? new Date(u.entitlement.accessUntil).toISOString()
+      : "-";
     const paidAt = u.entitlement?.paidAt ? new Date(u.entitlement.paidAt).toISOString() : "-";
+
     console.log(
-      `${paid}\t${u.email}\tcreated=${new Date(u.createdAt).toISOString()}\tpaidAt=${paidAt}`
+      `${status}\t${u.email}\tcreated=${new Date(u.createdAt).toISOString()}\tuntil=${until}\tpaidAt=${paidAt}`
     );
   }
 

@@ -9,7 +9,14 @@ export async function POST() {
   if (!userId) return NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 });
 
   const ent = await prisma.entitlement.findUnique({ where: { userId } });
-  if (ent?.lifetimeAccess) return NextResponse.json({ ok: false, error: "already_paid" }, { status: 400 });
+
+  const hasAccess =
+    !!ent?.accessUntil && new Date(ent.accessUntil).getTime() > Date.now();
+
+  if (hasAccess) {
+    return NextResponse.json({ ok: false, error: "already_paid" }, { status: 400 });
+  }
+
 
   const baseUrl = process.env.PLATEGA_BASE_URL!;
   const merchantId = process.env.PLATEGA_MERCHANT_ID!;
@@ -21,7 +28,7 @@ export async function POST() {
 
   const currency = "RUB";
 
-  const payload = JSON.stringify({ userId, product: "lifetime_299" });
+  const payload = JSON.stringify({ userId, product: "sub_30d" });
 
   const res = await fetch(`${baseUrl}/transaction/process`, {
     method: "POST",
@@ -33,7 +40,7 @@ export async function POST() {
     body: JSON.stringify({
       paymentMethod,
       paymentDetails: { amount, currency },
-      description: "MusicAccess — 299 RUB",
+      description: `MusicAccess — ${amount} RUB / 30 days`,
       return: `${appUrl}/pay/success`,
       failedUrl: `${appUrl}/pay/failed`,
       payload,

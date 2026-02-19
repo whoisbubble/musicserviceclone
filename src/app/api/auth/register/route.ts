@@ -24,7 +24,7 @@ export async function POST(req: Request) {
     data: {
       email,
       passwordHash,
-      entitlement: { create: { lifetimeAccess: false } },
+      entitlement: { create: { accessUntil: null } },
     },
     select: { id: true, email: true },
   });

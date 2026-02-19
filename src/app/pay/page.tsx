@@ -6,6 +6,8 @@ export default function PayPage() {
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
+  const days = Number(process.env.NEXT_PUBLIC_SUBSCRIPTION_DAYS ?? "30");
+
   async function buy() {
     setErr(null);
     setLoading(true);
@@ -30,12 +32,12 @@ export default function PayPage() {
         <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
           <div className="mb-4 rounded-xl border border-gray-200 bg-gray-50 p-4 text-sm text-gray-900">
             <b>ДОСТУП К ТРЕКАМ И ПЛЕЙЛИСТАМ ЗА {price} рублей!</b>
-            <div className="mt-1 text-xs text-gray-500">Разовая покупка. Без подписки.</div>
+            <div className="mt-1 text-xs text-gray-500">Подписка на {days} дней. Продлевается при повторной оплате.</div>
           </div>
 
           <h1 className="text-2xl font-semibold text-gray-900">Открыть доступ</h1>
           <p className="mt-2 text-sm text-gray-500">
-            После оплаты доступ закрепится за аккаунтом навсегда.
+            После оплаты доступ откроется на {days} дней.
           </p>
 
           <button

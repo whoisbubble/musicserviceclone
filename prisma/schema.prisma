@@ -18,13 +18,15 @@ model User {
 }
 
 model Entitlement {
-  id             String   @id @default(cuid())
-  userId         String   @unique
-  lifetimeAccess Boolean  @default(false)
-  paidAt         DateTime?
+  id          String   @id @default(cuid())
+  userId      String   @unique
 
-  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessUntil DateTime?
+  paidAt      DateTime?
+
+  user        User     @relation(fields: [userId], references: [id])
 }
+
 
 model Payment {
   id            String   @id @default(cuid())
