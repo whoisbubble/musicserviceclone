@@ -2,6 +2,25 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  color-scheme: dark;
+  --bg-main: #0b1220;
+  --bg-surface: #111a2e;
+  --bg-muted: #17233b;
+  --bg-muted-2: #1f2e4d;
+  --text-main: #e6edf7;
+  --text-strong: #f8fbff;
+  --text-muted: #9fb0c8;
+  --text-soft: #7f92ac;
+  --border-main: #263a5d;
+}
+
+html,
+body {
+  background: radial-gradient(1200px 600px at 20% -10%, #1a2c4a 0%, var(--bg-main) 45%);
+  color: var(--text-main);
+}
+
 @keyframes slide-up {
   from {
     transform: translateY(100%);
@@ -19,4 +38,66 @@
 
 .prose {
   max-width: 65ch;
+  color: var(--text-main);
+}
+
+/* Global dark theme overrides for existing utility-heavy UI */
+@layer utilities {
+  .bg-white {
+    background-color: var(--bg-surface) !important;
+  }
+
+  .bg-gray-50,
+  .bg-gray-100 {
+    background-color: var(--bg-muted) !important;
+  }
+
+  .bg-gray-200 {
+    background-color: var(--bg-muted-2) !important;
+  }
+
+  .text-gray-900 {
+    color: var(--text-strong) !important;
+  }
+
+  .text-gray-700,
+  .text-gray-600,
+  .text-gray-500 {
+    color: var(--text-muted) !important;
+  }
+
+  .text-gray-400 {
+    color: var(--text-soft) !important;
+  }
+
+  .border,
+  .border-t,
+  .border-b,
+  .border-gray-200,
+  .border-gray-300,
+  .border-gray-400 {
+    border-color: var(--border-main) !important;
+  }
+
+  .hover\:bg-gray-100:hover,
+  .hover\:bg-gray-200:hover {
+    background-color: var(--bg-muted-2) !important;
+  }
+
+  .focus\:border-gray-400:focus {
+    border-color: #4a74b5 !important;
+  }
+}
+
+input,
+select,
+textarea {
+  background-color: var(--bg-muted);
+  color: var(--text-main);
+  border-color: var(--border-main);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-soft);
 }

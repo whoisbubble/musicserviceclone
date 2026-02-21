@@ -1,8 +1,7 @@
 'use client';
 
 import { Playlist } from '@/app/lib/types';
-import { ListMusic, Calendar, Lock, Eye } from 'lucide-react';
-import { useState } from 'react';
+import { ListMusic, Calendar, Eye } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 

@@ -1,46 +1,46 @@
-import type { Metadata } from 'next';
+﻿import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
-import './globals.css';
+import { getServerSession } from 'next-auth';
 import Header from '@/app/components/layout/Header';
 import Footer from '@/app/components/layout/Footer';
 import QueryProvider from '@/app/components/providers/QueryProvider';
 import UpdateNotice from './components/ui/UpdateNotice';
+import { authOptions } from './api/auth/[...nextauth]/authOptions';
+import { getSessionUserId } from './lib/auth';
+import './globals.css';
 
 const inter = Inter({ subsets: ['latin', 'cyrillic'] });
 
 export const metadata: Metadata = {
   title: 'BOSTONCREW.RU',
-  description: 'Поиск треков, чарты, плейлисты',
-  keywords: 'поиск музыки, muzvizor ,скачать mp3, музыка по жанрам, треки онлайн, музыкальная библиотека',
+  description: 'Поиск треков, чарты и плейлисты для диджеев',
+  keywords: 'поиск музыки, скачать mp3, чарты, плейлисты, треки онлайн',
   openGraph: {
-    title: 'Поиск музыки - скачать MP3 бесплатно',
+    title: 'BOSTONCREW.RU',
     description: 'Тысячи треков для прослушивания и скачивания',
     type: 'website',
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const session = await getServerSession(authOptions);
+  const isAuthenticated = Boolean(getSessionUserId(session));
+
   return (
     <html lang="ru">
       <body className={inter.className}>
         <QueryProvider>
           <div className="min-h-screen flex flex-col">
-            <Header />
+            <Header isAuthenticated={isAuthenticated} />
             <main className="flex-1 container mx-auto px-4 py-8">
-              
-
-            {/* Уведомление об обновлениях */}
-            <UpdateNotice 
-              message="🎉 Плейлисты можно скачивать разными способами..."
-              storageKey="update-notice-v4" // Новая версия = покажется снова
-            />
-
-
-
+              <UpdateNotice
+                message="Плейлисты можно скачивать разными способами."
+                storageKey="update-notice-v4"
+              />
               {children}
             </main>
             <Footer />
@@ -50,3 +50,4 @@ export default function RootLayout({
     </html>
   );
 }
+

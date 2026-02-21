@@ -8,13 +8,14 @@ import { ArrowLeft, Download, Archive, LucideCannabis, RefreshCw, FileQuestion }
 import Link from 'next/link';
 import { api } from '@/app/lib/api';
 import { generateArchiveUrl } from '@/app/lib/slugify';
+import { Track } from '@/app/lib/types';
 
 interface PlaylistDetail {
   id: number;
   title: string;
   description: string;
   thumbnail: string;
-  tracks: Array<any>;
+  tracks: Track[];
   count: number;
 }
 

@@ -1,22 +1,22 @@
-import type { NextAuthOptions } from "next-auth";
-import Credentials from "next-auth/providers/credentials";
-import bcrypt from "bcrypt";
-import { prisma } from "../../../lib/prisma";
+﻿import type { NextAuthOptions } from 'next-auth';
+import Credentials from 'next-auth/providers/credentials';
+import bcrypt from 'bcrypt';
+import { prisma } from '../../../lib/prisma';
 
 export const authOptions: NextAuthOptions = {
-  session: { strategy: "jwt" },
+  session: { strategy: 'jwt' },
 
   providers: [
     Credentials({
-      name: "credentials",
+      name: 'credentials',
       credentials: {
-        email: { label: "Email", type: "text" },
-        password: { label: "Password", type: "password" },
+        email: { label: 'Email', type: 'text' },
+        password: { label: 'Password', type: 'password' },
       },
 
       async authorize(creds) {
-        const email = (creds?.email ?? "").toLowerCase().trim();
-        const password = creds?.password ?? "";
+        const email = (creds?.email ?? '').toLowerCase().trim();
+        const password = creds?.password ?? '';
 
         if (!email || !password) return null;
 
@@ -33,18 +33,25 @@ export const authOptions: NextAuthOptions = {
 
   callbacks: {
     async jwt({ token, user }) {
-      if (user) token.sub = (user as any).id;
+      if (user && 'id' in user) {
+        token.sub = String(user.id);
+      }
+
       return token;
     },
     async session({ session, token }) {
-      if (session.user && token.sub) (session.user as any).id = token.sub;
+      if (session.user && token.sub) {
+        (session.user as typeof session.user & { id: string }).id = token.sub;
+      }
+
       return session;
     },
   },
 
   pages: {
-    signIn: "/login",
+    signIn: '/login',
   },
 
   secret: process.env.NEXTAUTH_SECRET,
 };
+

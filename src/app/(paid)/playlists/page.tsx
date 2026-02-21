@@ -1,6 +1,7 @@
-'use client';
+﻿'use client';
 
 import { useState } from 'react';
+import { Filter } from 'lucide-react';
 import { usePlaylists } from '@/app/hooks/usePlaylists';
 import { useGenres } from '@/app/hooks/useGenres';
 import { PlaylistFilterState } from '@/app/lib/types';
@@ -8,7 +9,6 @@ import SearchBar from '@/app/components/ui/SearchBar';
 import PlaylistCard from '@/app/components/playlists/PlaylistCard';
 import Pagination from '@/app/components/ui/Pagination';
 import Loader from '@/app/components/ui/Loader';
-import { Filter } from 'lucide-react';
 
 const ITEMS_PER_PAGE = 20;
 
@@ -19,46 +19,48 @@ export default function PlaylistsPage() {
     page: 1,
   });
   const [showGenreFilter, setShowGenreFilter] = useState(false);
-  
+
   const { data, isLoading, error } = usePlaylists(filters);
   const { data: genres = [] } = useGenres();
-  
-  // data теперь имеет тип { count, results }
+
   const totalCount = data?.count || 0;
   const totalPages = Math.ceil(totalCount / ITEMS_PER_PAGE);
   const playlists = data?.results || [];
 
   const handleSearch = (query: string) => {
-    setFilters(prev => ({ ...prev, search: query, page: 1 }));
+    setFilters((prev) => ({ ...prev, search: query, page: 1 }));
   };
 
   const toggleGenre = (genreId: number) => {
     const newGenres = filters.genres.includes(genreId)
-      ? filters.genres.filter(id => id !== genreId)
+      ? filters.genres.filter((id) => id !== genreId)
       : [...filters.genres, genreId];
-    setFilters(prev => ({ ...prev, genres: newGenres, page: 1 }));
+
+    setFilters((prev) => ({ ...prev, genres: newGenres, page: 1 }));
   };
 
   return (
     <div className="space-y-6">
-                {/* Популярные запросы */}
-        <h1 className="text-xl">Плейлисты</h1>
-        <p>Быстрый запрос:</p>
-        <div className="flex flex-wrap items-center gap-2 mt-2">
-        {['pop', 'hip hop', 'house', 'techno', 'bass', 'rnb', 'disco', 'blend', 'mtv'].map((term) => (
+      <h1 className="text-xl">Плейлисты</h1>
+      <p>Быстрый запрос:</p>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        {['pop', 'hip hop', 'house', 'techno', 'bass', 'rnb', 'disco', 'blend', 'mtv'].map(
+          (term) => (
             <button
-            key={term}
-            onClick={() => handleSearch(term)}
-            className="px-3 py-1 bg-gray-100 hover:bg-gray-200 rounded-full text-sm transition"
+              key={term}
+              onClick={() => handleSearch(term)}
+              className="rounded-full bg-gray-100 px-3 py-1 text-sm transition hover:bg-gray-200"
             >
-            {term}
+              {term}
             </button>
-        ))}
-        </div>
+          )
+        )}
+      </div>
+
       <div className="flex items-center gap-4">
         <div className="flex-1">
-          <SearchBar 
-            onSearch={handleSearch} 
+          <SearchBar
+            onSearch={handleSearch}
             initialValue={filters.search}
             placeholder="Введите более 3-х символов..."
           />
@@ -66,53 +68,33 @@ export default function PlaylistsPage() {
       </div>
 
       {showGenreFilter && (
-        <div className="bg-white border rounded-xl p-4">
-          <h3 className="font-medium mb-3">Фильтр по жанрам</h3>
-          <div className="flex flex-wrap gap-2 max-h-40 overflow-y-auto">
-            {genres.map((genre) => (
-              <button
-                key={genre.id}
-                onClick={() => toggleGenre(genre.id)}
-                className={`px-3 py-1.5 rounded-full text-xs transition
-                  ${filters.genres.includes(genre.id)
-                    ? 'bg-purple-600 text-white'
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                  }`}
-              >
-                {genre.name}
-              </button>
-            ))}
-          </div>
+        <div className="rounded-xl border bg-white p-4">
+          <h3 className="mb-3 font-medium">Фильтр по жанрам</h3>
         </div>
       )}
 
       {isLoading && <Loader />}
-      
-      {error && (
-        <div className="text-center py-12 text-red-600">
-          Ошибка загрузки плейлистов
-        </div>
-      )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      {error && <div className="py-12 text-center text-red-600">Ошибка загрузки плейлистов</div>}
+
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         {playlists.map((playlist) => (
           <PlaylistCard key={playlist.id} playlist={playlist} />
         ))}
       </div>
 
       {playlists.length === 0 && !isLoading && (
-        <div className="text-center py-12 text-gray-500">
-          Плейлисты не найдены или вы не ввели запрос
-        </div>
+        <div className="py-12 text-center text-gray-500">Плейлисты не найдены</div>
       )}
 
       {totalPages > 1 && (
         <Pagination
           currentPage={filters.page}
           totalPages={totalPages}
-          onPageChange={(page) => setFilters(prev => ({ ...prev, page }))}
+          onPageChange={(page) => setFilters((prev) => ({ ...prev, page }))}
         />
       )}
     </div>
   );
 }
+
