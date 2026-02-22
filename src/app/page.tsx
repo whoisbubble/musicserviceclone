@@ -7,8 +7,8 @@ import { getSessionUserId } from './lib/auth';
 import type { Track } from './lib/types';
 
 const MUZVIZOR_API = 'https://muzvizor.com/api/v1';
-const PLAYLIST_ID = 706;
-const SAMPLE_LIMIT = 5;
+const PLAYLIST_ID = 202;
+const SAMPLE_LIMIT = 15;
 
 type RawTrack = {
   id?: unknown;
@@ -128,7 +128,7 @@ export default async function Home() {
         </h1>
 
         <p className="mx-auto mt-4 max-w-2xl text-center text-sm text-gray-600 md:text-base">
-          Ниже 5 образцов из плейлиста #{PLAYLIST_ID}: {playlistTitle}
+          Ниже {SAMPLE_LIMIT} образцов из плейлиста #{PLAYLIST_ID}: {playlistTitle} (это уже платное :/)
         </p>
 
         <div className="mt-8 space-y-4">

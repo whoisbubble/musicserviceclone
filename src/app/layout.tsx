@@ -38,8 +38,8 @@ export default async function RootLayout({
             <Header isAuthenticated={isAuthenticated} />
             <main className="flex-1 container mx-auto px-4 py-8">
               <UpdateNotice
-                message="Плейлисты можно скачивать разными способами."
-                storageKey="update-notice-v4"
+                message="Великое обновление - доступны все треки из всех плейлистов"
+                storageKey="update-notice-v6"
               />
               {children}
             </main>

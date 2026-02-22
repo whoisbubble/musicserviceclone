@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 
@@ -7,6 +7,7 @@ export default function PayPage() {
   const [err, setErr] = useState<string | null>(null);
 
   const days = Number(process.env.NEXT_PUBLIC_SUBSCRIPTION_DAYS ?? "30");
+  const price = Number(process.env.NEXT_PUBLIC_PRICE_RUB ?? "299");
 
   async function buy() {
     setErr(null);
@@ -24,36 +25,38 @@ export default function PayPage() {
     }
   }
 
-  const price = Number(process.env.NEXT_PUBLIC_PRICE_RUB ?? "299");
-
   return (
-    <div className="min-h-screen bg-white">
-      <div className="mx-auto max-w-md px-4 py-14">
-        <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-          <div className="mb-4 rounded-xl border border-gray-200 bg-gray-50 p-4 text-sm text-gray-900">
-            <b>ДОСТУП К ТРЕКАМ И ПЛЕЙЛИСТАМ ЗА {price} рублей!</b>
-            <div className="mt-1 text-xs text-gray-500">Подписка на {days} дней. Продлевается при повторной оплате.</div>
-          </div>
+    <div className="mx-auto flex min-h-[70vh] w-full max-w-5xl items-center justify-center px-4 py-10">
+      <div className="w-full max-w-md rounded-3xl border border-slate-700 bg-slate-900/85 p-7 shadow-2xl backdrop-blur">
+        <div className="mb-5 inline-flex rounded-full border border-slate-600 bg-slate-800 px-3 py-1 text-xs font-medium text-slate-300">
+          Подписка
+        </div>
 
-          <h1 className="text-2xl font-semibold text-gray-900">Открыть доступ</h1>
-          <p className="mt-2 text-sm text-gray-500">
-            После оплаты доступ откроется на {days} дней.
-          </p>
+        <h1 className="text-3xl font-semibold text-slate-100">Открыть доступ</h1>
+        <p className="mt-2 text-sm text-slate-400">
+          Полный доступ к трекам и плейлистам на {days} дней.
+        </p>
 
-          <button
-            onClick={buy}
-            disabled={loading}
-            className="mt-5 w-full rounded-xl bg-amber-400 py-3 font-medium text-white disabled:opacity-60"
-          >
-            {loading ? "Перенаправляем..." : `Купить за ${price} ₽`}
-          </button>
-
-          {err && <p className="mt-3 text-sm text-red-600">{err}</p>}
-
-          <p className="mt-4 text-xs text-gray-500">
-            После оплаты вернёшься на страницу успеха. Если доступ не открылся сразу — обнови страницу.
+        <div className="mt-4 rounded-2xl border border-slate-600 bg-slate-800/70 p-4 text-sm text-slate-300">
+          <p className="font-semibold text-slate-100">Стоимость: {price} ₽</p>
+          <p className="mt-1 text-xs text-slate-400">
+            Доступ продлевается при повторной оплате.
           </p>
         </div>
+
+        <button
+          onClick={buy}
+          disabled={loading}
+          className="mt-6 w-full rounded-xl bg-amber-500 py-3 font-medium text-white transition hover:bg-amber-600 disabled:opacity-60"
+        >
+          {loading ? "Перенаправляем..." : `Купить за ${price} ₽`}
+        </button>
+
+        {err && <p className="mt-3 text-sm text-red-400">{err}</p>}
+
+        <p className="mt-4 text-xs text-slate-500">
+          После оплаты вы вернётесь на страницу успеха. Если доступ не открылся сразу, обновите страницу.
+        </p>
       </div>
     </div>
   );

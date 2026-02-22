@@ -1,5 +1,6 @@
-"use client";
+﻿"use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { signIn } from "next-auth/react";
 
@@ -29,7 +30,7 @@ export default function RegisterPage() {
 
       const res = await signIn("credentials", { email, password, redirect: false });
       if (!res?.ok) {
-        setErr("Аккаунт создан, но вход не удался. Попробуй войти вручную.");
+        setErr("Аккаунт создан, но вход не удался. Попробуйте войти вручную.");
         return;
       }
 
@@ -40,51 +41,49 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="min-h-screen bg-white">
-      <div className="mx-auto max-w-md px-4 py-14">
-        <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-          <div className="mb-4 rounded-xl border border-gray-200 bg-gray-50 p-4 text-sm text-gray-700">
-            Нужно зарегистрироваться, чтобы продолжить.
-          </div>
-
-          <h1 className="text-2xl font-semibold text-gray-900">Регистрация</h1>
-          <p className="mt-2 text-sm text-gray-500">
-            Создайте аккаунт — это займёт минуту.
-          </p>
-
-          <form onSubmit={onSubmit} className="mt-5 space-y-3">
-            <input
-              className="w-full rounded-xl border border-gray-200 px-4 py-3 text-gray-900 outline-none focus:border-gray-400"
-              placeholder="Email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              autoComplete="email"
-            />
-            <input
-              className="w-full rounded-xl border border-gray-200 px-4 py-3 text-gray-900 outline-none focus:border-gray-400"
-              placeholder="Пароль (мин 6)"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete="new-password"
-            />
-            <button
-              className="w-full rounded-xl py-3 font-medium bg-pink-500 hover:bg-pink-600 text-white transition shadow-lg"
-              disabled={loading}
-            >
-              {loading ? "Создаём..." : "Создать аккаунт"}
-            </button>
-          </form>
-
-          {err && <p className="mt-3 text-sm text-red-600">{err}</p>}
-
-          <p className="mt-5 text-sm text-gray-600">
-            Уже есть аккаунт?{" "}
-            <a className="font-medium text-gray-900 underline" href="/login">
-              Войти
-            </a>
-          </p>
+    <div className="mx-auto flex min-h-[70vh] w-full max-w-5xl items-center justify-center px-4 py-10">
+      <div className="w-full max-w-md rounded-3xl border border-slate-700 bg-slate-900/85 p-7 shadow-2xl backdrop-blur">
+        <div className="mb-5 inline-flex rounded-full border border-slate-600 bg-slate-800 px-3 py-1 text-xs font-medium text-slate-300">
+          Регистрация
         </div>
+
+        <h1 className="text-3xl font-semibold text-slate-100">Создать аккаунт</h1>
+        <p className="mt-2 text-sm text-slate-400">
+          Пара шагов и вы получите полный доступ к трекам и разделам платформы.
+        </p>
+
+        <form onSubmit={onSubmit} className="mt-6 space-y-3">
+          <input
+            className="w-full rounded-xl border border-slate-600 bg-slate-800 px-4 py-3 text-slate-100 outline-none transition focus:border-pink-500"
+            placeholder="Email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="email"
+          />
+          <input
+            className="w-full rounded-xl border border-slate-600 bg-slate-800 px-4 py-3 text-slate-100 outline-none transition focus:border-pink-500"
+            placeholder="Пароль (мин. 6 символов)"
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete="new-password"
+          />
+          <button
+            className="w-full rounded-xl bg-pink-600 py-3 font-medium text-white transition hover:bg-pink-700 disabled:opacity-60"
+            disabled={loading}
+          >
+            {loading ? "Создаём..." : "Создать аккаунт"}
+          </button>
+        </form>
+
+        {err && <p className="mt-3 text-sm text-red-400">{err}</p>}
+
+        <p className="mt-5 text-sm text-slate-400">
+          Уже есть аккаунт?{" "}
+          <Link className="font-medium text-slate-100 underline" href="/login">
+            Войти
+          </Link>
+        </p>
       </div>
     </div>
   );
