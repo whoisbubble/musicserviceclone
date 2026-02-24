@@ -46,7 +46,11 @@ export async function POST() {
       description: `Donate - ${amount} RUB`,
       return: `${appUrl}/pay/success`,
       failedUrl: `${appUrl}/pay/failed`,
-      payload: JSON.stringify({ type: 'donate', minAmountToHidePulse: DONATE_MIN_AMOUNT_RUB }),
+      payload: JSON.stringify({
+        type: 'donate',
+        anonId,
+        minAmountToHidePulse: DONATE_MIN_AMOUNT_RUB,
+      }),
     }),
   });
 
@@ -65,21 +69,25 @@ export async function POST() {
     data.transactionId ?? data.id ?? data.transaction?.transactionId ?? data.transaction?.id;
 
   if (transactionId) {
-    await prisma.donation.upsert({
-      where: { transactionId },
-      create: {
-        anonId,
-        transactionId,
-        status: 'PENDING',
-        amount,
-        currency,
-      },
-      update: {
-        anonId,
-        amount,
-        currency,
-      },
-    });
+    try {
+      await prisma.donation.upsert({
+        where: { transactionId },
+        create: {
+          anonId,
+          transactionId,
+          status: 'PENDING',
+          amount,
+          currency,
+        },
+        update: {
+          anonId,
+          amount,
+          currency,
+        },
+      });
+    } catch (error) {
+      console.error('Failed to persist pending donation, continue checkout:', error);
+    }
   }
 
   const response = NextResponse.json({ ok: true, redirectUrl: data.redirect });

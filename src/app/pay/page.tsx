@@ -14,7 +14,8 @@ export default function PayPage() {
       const data = await r.json().catch(() => ({}));
 
       if (!r.ok || !data.ok || !data.redirectUrl) {
-        setErr('Не удалось создать ссылку оплаты.');
+        const details = [data?.error, data?.details].filter(Boolean).join(': ');
+        setErr(`Не удалось создать ссылку оплаты.${details ? ` ${details}` : ''}`);
         return;
       }
 
