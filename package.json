@@ -9,6 +9,7 @@
     "start": "next start",
     "lint": "eslint",
     "grant": "tsx scripts/grant.ts",
+    "add-donation": "tsx scripts/add-donation.ts",
     "stats": "tsx scripts/stats.ts",
     "users": "tsx scripts/users.ts",
     "find-user": "tsx scripts/find-user.ts"
