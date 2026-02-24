@@ -1,81 +1,60 @@
 ﻿"use client";
 
-import Link from "next/link";
-import { useState } from "react";
-import { signIn } from "next-auth/react";
+import { useState } from 'react';
 
 export default function LoginPage() {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [err, setErr] = useState<string | null>(null);
+  const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setErr(null);
     setLoading(true);
 
-    const res = await signIn("credentials", {
-      email,
-      password,
-      redirect: false,
-      callbackUrl: "/tracks",
-    });
+    try {
+      const r = await fetch('/api/access/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code }),
+      });
 
-    setLoading(false);
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok || !data.ok) {
+        setErr('Неверный код доступа');
+        return;
+      }
 
-    if (!res?.ok) {
-      setErr("Неверный email или пароль");
-      return;
+      window.location.href = '/tracks';
+    } finally {
+      setLoading(false);
     }
-
-    window.location.href = "/tracks";
   }
 
   return (
-    <div className="mx-auto flex min-h-[70vh] w-full max-w-5xl items-center justify-center px-4 py-10">
-      <div className="w-full max-w-md rounded-3xl border border-slate-700 bg-slate-900/85 p-7 shadow-2xl backdrop-blur">
-        <div className="mb-5 inline-flex rounded-full border border-slate-600 bg-slate-800 px-3 py-1 text-xs font-medium text-slate-300">
-          Вход в аккаунт
-        </div>
-
-        <h1 className="text-3xl font-semibold text-slate-100">Добро пожаловать</h1>
-        <p className="mt-2 text-sm text-slate-400">
-          Введите данные аккаунта, чтобы открыть доступ к трекам и плейлистам.
-        </p>
+    <div className="mx-auto flex min-h-[75vh] w-full max-w-5xl items-center justify-center px-4 py-10">
+      <div className="w-full max-w-md rounded-3xl border border-slate-700 bg-slate-900/90 p-7 shadow-2xl">
+        <p className="mb-4 text-xs uppercase tracking-[0.2em] text-slate-400">Private Access</p>
+        <h1 className="text-3xl font-semibold text-slate-100">Сервис только для друзей.</h1>
+        <p className="mt-2 text-sm text-slate-400">Введите код доступа, чтобы открыть сайт.</p>
 
         <form onSubmit={onSubmit} className="mt-6 space-y-3">
           <input
-            className="w-full rounded-xl border border-slate-600 bg-slate-800 px-4 py-3 text-slate-100 outline-none transition focus:border-pink-500"
-            placeholder="Email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            autoComplete="email"
-          />
-          <input
-            className="w-full rounded-xl border border-slate-600 bg-slate-800 px-4 py-3 text-slate-100 outline-none transition focus:border-pink-500"
-            placeholder="Пароль"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete="current-password"
+            className="w-full rounded-xl border border-slate-600 bg-slate-800 px-4 py-3 text-slate-100 outline-none transition focus:border-purple-500"
+            placeholder="Код доступа"
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            autoComplete="off"
           />
           <button
-            className="w-full rounded-xl bg-pink-600 py-3 font-medium text-white transition hover:bg-pink-700 disabled:opacity-60"
+            className="w-full rounded-xl bg-slate-100 py-3 font-medium text-slate-900 transition hover:bg-white disabled:opacity-60"
             disabled={loading}
           >
-            {loading ? "Входим..." : "Войти"}
+            {loading ? 'Проверяем...' : 'Открыть'}
           </button>
         </form>
 
         {err && <p className="mt-3 text-sm text-red-400">{err}</p>}
-
-        <p className="mt-5 text-sm text-slate-400">
-          Нет аккаунта?{" "}
-          <Link className="font-medium text-slate-100 underline" href="/register">
-            Регистрация
-          </Link>
-        </p>
       </div>
     </div>
   );

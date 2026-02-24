@@ -1,23 +1,23 @@
-@tailwind base;
+﻿@tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
   color-scheme: dark;
-  --bg-main: #0b1220;
-  --bg-surface: #111a2e;
-  --bg-muted: #17233b;
-  --bg-muted-2: #1f2e4d;
-  --text-main: #e6edf7;
-  --text-strong: #f8fbff;
-  --text-muted: #9fb0c8;
-  --text-soft: #7f92ac;
-  --border-main: #263a5d;
+  --bg-main: #06090f;
+  --bg-surface: #0f141d;
+  --bg-muted: #151c29;
+  --bg-muted-2: #1d2636;
+  --text-main: #e7edf7;
+  --text-strong: #f7fbff;
+  --text-muted: #a5b1c5;
+  --text-soft: #7f8ca4;
+  --border-main: #253044;
 }
 
 html,
 body {
-  background: radial-gradient(1200px 600px at 20% -10%, #1a2c4a 0%, var(--bg-main) 45%);
+  background: linear-gradient(180deg, #080c13 0%, #070b12 100%);
   color: var(--text-main);
 }
 
@@ -41,7 +41,6 @@ body {
   color: var(--text-main);
 }
 
-/* Global dark theme overrides for existing utility-heavy UI */
 @layer utilities {
   .bg-white {
     background-color: var(--bg-surface) !important;
@@ -85,7 +84,7 @@ body {
   }
 
   .focus\:border-gray-400:focus {
-    border-color: #4a74b5 !important;
+    border-color: #6d28d9 !important;
   }
 }
 

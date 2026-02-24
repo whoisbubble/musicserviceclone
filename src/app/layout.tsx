@@ -1,12 +1,8 @@
 ﻿import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
-import { getServerSession } from 'next-auth';
-import Header from '@/app/components/layout/Header';
-import Footer from '@/app/components/layout/Footer';
+import { cookies } from 'next/headers';
 import QueryProvider from '@/app/components/providers/QueryProvider';
-import UpdateNotice from './components/ui/UpdateNotice';
-import { authOptions } from './api/auth/[...nextauth]/authOptions';
-import { getSessionUserId } from './lib/auth';
+import AppShell from '@/app/components/layout/AppShell';
 import './globals.css';
 
 const inter = Inter({ subsets: ['latin', 'cyrillic'] });
@@ -27,27 +23,16 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const session = await getServerSession(authOptions);
-  const isAuthenticated = Boolean(getSessionUserId(session));
+  const cookieStore = await cookies();
+  const hasCodeAccess = cookieStore.get('bc_friend')?.value === '1';
 
   return (
     <html lang="ru">
       <body className={inter.className}>
         <QueryProvider>
-          <div className="min-h-screen flex flex-col">
-            <Header isAuthenticated={isAuthenticated} />
-            <main className="flex-1 container mx-auto px-4 py-8">
-              <UpdateNotice
-                message="Великое обновление - доступны все треки из всех плейлистов"
-                storageKey="update-notice-v6"
-              />
-              {children}
-            </main>
-            <Footer />
-          </div>
+          <AppShell hasCodeAccess={hasCodeAccess}>{children}</AppShell>
         </QueryProvider>
       </body>
     </html>
   );
 }
-

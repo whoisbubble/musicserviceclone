@@ -1,33 +1,18 @@
 ﻿import { NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '../../auth/[...nextauth]/authOptions';
-import { prisma } from '../../../lib/prisma';
-import { getSessionUserId } from '../../../lib/auth';
 
 export async function POST() {
-  const session = await getServerSession(authOptions);
-  const userId = getSessionUserId(session);
-  if (!userId) {
-    return NextResponse.json({ ok: false, error: 'unauthorized' }, { status: 401 });
+  const baseUrl = process.env.PLATEGA_BASE_URL;
+  const merchantId = process.env.PLATEGA_MERCHANT_ID;
+  const secret = process.env.PLATEGA_SECRET;
+  const appUrl = process.env.APP_URL;
+
+  if (!baseUrl || !merchantId || !secret || !appUrl) {
+    return NextResponse.json({ ok: false, error: 'platega_env_missing' }, { status: 500 });
   }
 
-  const ent = await prisma.entitlement.findUnique({ where: { userId } });
-
-  const hasAccess = !!ent?.accessUntil && new Date(ent.accessUntil).getTime() > Date.now();
-
-  if (hasAccess) {
-    return NextResponse.json({ ok: false, error: 'already_paid' }, { status: 400 });
-  }
-
-  const baseUrl = process.env.PLATEGA_BASE_URL!;
-  const merchantId = process.env.PLATEGA_MERCHANT_ID!;
-  const secret = process.env.PLATEGA_SECRET!;
-  const appUrl = process.env.APP_URL!;
   const paymentMethod = Number(process.env.PLATEGA_PAYMENT_METHOD ?? '2');
-
-  const amount = Number(process.env.PRICE_RUB ?? '299');
+  const amount = 100;
   const currency = 'RUB';
-  const payload = JSON.stringify({ userId, product: 'sub_30d' });
 
   const res = await fetch(`${baseUrl}/transaction/process`, {
     method: 'POST',
@@ -39,10 +24,10 @@ export async function POST() {
     body: JSON.stringify({
       paymentMethod,
       paymentDetails: { amount, currency },
-      description: `MusicAccess - ${amount} RUB / 30 days`,
+      description: `Donate - ${amount} RUB`,
       return: `${appUrl}/pay/success`,
       failedUrl: `${appUrl}/pay/failed`,
-      payload,
+      payload: JSON.stringify({ type: 'donate_100' }),
     }),
   });
 
@@ -52,21 +37,12 @@ export async function POST() {
   }
 
   const data = (await res.json()) as {
-    transactionId: string;
-    redirect: string;
-    status: string;
+    redirect?: string;
   };
 
-  await prisma.payment.create({
-    data: {
-      userId,
-      transactionId: data.transactionId,
-      status: data.status ?? 'PENDING',
-      amount,
-      currency,
-    },
-  });
+  if (!data.redirect) {
+    return NextResponse.json({ ok: false, error: 'no_redirect' }, { status: 502 });
+  }
 
   return NextResponse.json({ ok: true, redirectUrl: data.redirect });
 }
-
