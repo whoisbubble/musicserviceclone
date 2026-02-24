@@ -3,6 +3,7 @@ import { Inter } from 'next/font/google';
 import { cookies } from 'next/headers';
 import QueryProvider from '@/app/components/providers/QueryProvider';
 import AppShell from '@/app/components/layout/AppShell';
+import { prisma } from '@/app/lib/prisma';
 import './globals.css';
 
 const inter = Inter({ subsets: ['latin', 'cyrillic'] });
@@ -25,12 +26,24 @@ export default async function RootLayout({
 }) {
   const cookieStore = await cookies();
   const hasCodeAccess = cookieStore.get('bc_friend')?.value === '1';
+  const anonId = cookieStore.get('bc_donate_anon')?.value;
+
+  const donated = anonId
+    ? await prisma.donation.findFirst({
+        where: { anonId, status: 'CONFIRMED', amount: { gte: 10 } },
+        select: { id: true },
+      })
+    : null;
+
+  const hasDonated = Boolean(donated);
 
   return (
     <html lang="ru">
       <body className={inter.className}>
         <QueryProvider>
-          <AppShell hasCodeAccess={hasCodeAccess}>{children}</AppShell>
+          <AppShell hasCodeAccess={hasCodeAccess} hasDonated={hasDonated}>
+            {children}
+          </AppShell>
         </QueryProvider>
       </body>
     </html>

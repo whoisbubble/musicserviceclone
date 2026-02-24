@@ -6,6 +6,7 @@ const ACCESS_COOKIE = 'bc_friend';
 const PUBLIC_PATHS = [
   '/login',
   '/api/access/login',
+  '/api/platega/webhook',
   '/_next',
   '/favicon.ico',
 ];

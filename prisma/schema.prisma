@@ -42,3 +42,16 @@ model Payment {
 
   @@index([userId])
 }
+
+model Donation {
+  id            String   @id @default(cuid())
+  anonId        String?
+  transactionId String   @unique
+  status        String   @default("PENDING")
+  amount        Int
+  currency      String   @default("RUB")
+  createdAt     DateTime @default(now())
+  confirmedAt   DateTime?
+
+  @@index([anonId, status])
+}

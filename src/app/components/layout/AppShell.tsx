@@ -8,9 +8,10 @@ import DonatePulse from '@/app/components/ui/DonatePulse';
 interface AppShellProps {
   children: React.ReactNode;
   hasCodeAccess: boolean;
+  hasDonated: boolean;
 }
 
-export default function AppShell({ children, hasCodeAccess }: AppShellProps) {
+export default function AppShell({ children, hasCodeAccess, hasDonated }: AppShellProps) {
   const pathname = usePathname();
   const isLogin = pathname === '/login';
 
@@ -23,7 +24,7 @@ export default function AppShell({ children, hasCodeAccess }: AppShellProps) {
       <Header hasCodeAccess={hasCodeAccess} />
       <main className="flex-1 container mx-auto px-4 py-8">{children}</main>
       <Footer hasCodeAccess={hasCodeAccess} />
-      <DonatePulse enabled={hasCodeAccess} />
+      <DonatePulse enabled={hasCodeAccess && !hasDonated} />
     </div>
   );
 }

@@ -11,6 +11,7 @@ const DONATE_MESSAGES = [
   'Я поддерживаю сайт в одиночку: обновления, фиксы и стабильность. Любой донат — это реальная помощь в работе сервиса.',
   'Этот сервис не монетизируется подпиской. Если вам полезно — поддержите 100 ₽, это напрямую продлевает жизнь проекта.',
   'Каждый донат закрывает часть расходов на инфраструктуру. Без вашей поддержки сайт физически не сможет работать долго.',
+  'Если вы уже донатили от 100 ₽ хотя бы один раз, эти напоминания для вас отключаются автоматически.',
 ];
 
 const DONATE_PULSE_INTERVAL_MS = 50_000;
@@ -70,6 +71,9 @@ export default function DonatePulse({ enabled }: DonatePulseProps) {
         <h3 className="pr-10 text-2xl font-bold text-slate-100 md:text-3xl">Поддержка проекта</h3>
         <p className="mt-3 text-base font-semibold leading-7 text-red-300 md:text-lg">
           Без поддержки проект перестанет работать через 10 дней.
+        </p>
+        <p className="mt-2 text-sm leading-6 text-emerald-300 md:text-base">
+          После доната от 100 ₽ хотя бы один раз это уведомление больше не показывается.
         </p>
         <p className="mt-3 text-base leading-7 text-slate-200 md:text-lg">{message}</p>
 

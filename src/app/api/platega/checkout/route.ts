@@ -1,4 +1,20 @@
 ﻿import { NextResponse } from 'next/server';
+import { cookies } from 'next/headers';
+import { prisma } from '@/app/lib/prisma';
+
+const DONATE_ANON_COOKIE = 'bc_donate_anon';
+const DONATE_AMOUNT_RUB = 100;
+const DONATE_MIN_AMOUNT_RUB = 10;
+
+type ProcessResponse = {
+  redirect?: string;
+  id?: string;
+  transactionId?: string;
+  transaction?: {
+    id?: string;
+    transactionId?: string;
+  };
+};
 
 export async function POST() {
   const baseUrl = process.env.PLATEGA_BASE_URL;
@@ -11,8 +27,11 @@ export async function POST() {
   }
 
   const paymentMethod = Number(process.env.PLATEGA_PAYMENT_METHOD ?? '2');
-  const amount = 100;
+  const amount = DONATE_AMOUNT_RUB;
   const currency = 'RUB';
+
+  const cookieStore = await cookies();
+  const anonId = cookieStore.get(DONATE_ANON_COOKIE)?.value ?? crypto.randomUUID();
 
   const res = await fetch(`${baseUrl}/transaction/process`, {
     method: 'POST',
@@ -27,7 +46,7 @@ export async function POST() {
       description: `Donate - ${amount} RUB`,
       return: `${appUrl}/pay/success`,
       failedUrl: `${appUrl}/pay/failed`,
-      payload: JSON.stringify({ type: 'donate_100' }),
+      payload: JSON.stringify({ type: 'donate', minAmountToHidePulse: DONATE_MIN_AMOUNT_RUB }),
     }),
   });
 
@@ -36,13 +55,43 @@ export async function POST() {
     return NextResponse.json({ ok: false, error: 'platega_error', details: text }, { status: 502 });
   }
 
-  const data = (await res.json()) as {
-    redirect?: string;
-  };
+  const data = (await res.json()) as ProcessResponse;
 
   if (!data.redirect) {
     return NextResponse.json({ ok: false, error: 'no_redirect' }, { status: 502 });
   }
 
-  return NextResponse.json({ ok: true, redirectUrl: data.redirect });
+  const transactionId =
+    data.transactionId ?? data.id ?? data.transaction?.transactionId ?? data.transaction?.id;
+
+  if (transactionId) {
+    await prisma.donation.upsert({
+      where: { transactionId },
+      create: {
+        anonId,
+        transactionId,
+        status: 'PENDING',
+        amount,
+        currency,
+      },
+      update: {
+        anonId,
+        amount,
+        currency,
+      },
+    });
+  }
+
+  const response = NextResponse.json({ ok: true, redirectUrl: data.redirect });
+  if (!cookieStore.get(DONATE_ANON_COOKIE)?.value) {
+    response.cookies.set(DONATE_ANON_COOKIE, anonId, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      path: '/',
+      maxAge: 60 * 60 * 24 * 365,
+    });
+  }
+
+  return response;
 }
