@@ -27,15 +27,19 @@ export default async function RootLayout({
   const cookieStore = await cookies();
   const hasCodeAccess = cookieStore.get('bc_friend')?.value === '1';
   const anonId = cookieStore.get('bc_donate_anon')?.value;
+  let hasDonated = false;
 
-  const donated = anonId
-    ? await prisma.donation.findFirst({
+  if (anonId) {
+    try {
+      const donated = await prisma.donation.findFirst({
         where: { anonId, status: 'CONFIRMED', amount: { gte: 10 } },
         select: { id: true },
-      })
-    : null;
-
-  const hasDonated = Boolean(donated);
+      });
+      hasDonated = Boolean(donated);
+    } catch (error) {
+      console.error('Donation lookup failed in layout, fallback to hasDonated=false', error);
+    }
+  }
 
   return (
     <html lang="ru">
