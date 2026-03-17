@@ -34,7 +34,10 @@ export async function GET(request: NextRequest) {
     });
 
     if (!response.ok) {
-      return NextResponse.json({ error: 'Failed to resolve audio url' }, { status: response.status });
+      return NextResponse.json(
+        { error: 'Failed to resolve audio url' },
+        { status: response.status || 502 }
+      );
     }
 
     const data = (await response.json()) as { url?: unknown };

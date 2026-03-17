@@ -149,8 +149,8 @@ export default function TrackCard({ track }: TrackCardProps) {
   }, []);
 
   const handleDownload = () => {
-    if (!streamUrl) return;
-    window.open(streamUrl, '_blank');
+    if (!audioId) return;
+    window.open(`/api/public/download?audioId=${encodeURIComponent(audioId)}`, '_blank');
   };
 
   return (

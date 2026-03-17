@@ -63,6 +63,10 @@ export const api = {
     return `/api/public/play?audioId=${encodeURIComponent(audioId)}`;
   },
 
+  async getTrackDownloadUrl(audioId: string): Promise<string> {
+    return `/api/public/download?audioId=${encodeURIComponent(audioId)}`;
+  },
+
   async getGenres() {
     const response = await axios.get<GenresResponse>(`${PROXY_BASE}?path=genres/`);
     const data = response.data;
