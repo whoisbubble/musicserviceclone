@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 const MUZVIZOR_API = 'https://muzvizor.com/api/v1';
+const MUZVIZOR_ORIGIN = 'https://muzvizor.com';
 
 function getApiHeaders(): HeadersInit {
   const token = process.env.MUZVIZOR_TOKEN;
@@ -20,6 +21,7 @@ function getApiHeaders(): HeadersInit {
 }
 
 function getStreamHeaders(rangeHeader?: string | null): HeadersInit {
+  const token = process.env.MUZVIZOR_TOKEN;
   const headers: HeadersInit = {
     Accept: '*/*',
     'User-Agent':
@@ -30,7 +32,20 @@ function getStreamHeaders(rangeHeader?: string | null): HeadersInit {
     headers.Range = rangeHeader;
   }
 
+  if (token) {
+    headers.Authorization = `Token ${token}`;
+    headers.Cookie = `token=${token}`;
+  }
+
   return headers;
+}
+
+function resolvePlaybackUrl(url: string) {
+  try {
+    return new URL(url);
+  } catch {
+    return new URL(url, MUZVIZOR_ORIGIN);
+  }
 }
 
 function buildPlaybackHeaders(sourceHeaders: Headers) {
@@ -77,17 +92,16 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Audio url not found' }, { status: 404 });
     }
 
-    const streamResponse = await fetch(data.url, {
+    const playbackUrl = resolvePlaybackUrl(data.url);
+
+    const streamResponse = await fetch(playbackUrl, {
       method: 'GET',
       headers: getStreamHeaders(request.headers.get('range')),
       cache: 'no-store',
     });
 
     if (!streamResponse.ok || !streamResponse.body) {
-      return NextResponse.json(
-        { error: 'Failed to stream audio' },
-        { status: streamResponse.status || 502 }
-      );
+      return NextResponse.redirect(playbackUrl);
     }
 
     return new NextResponse(streamResponse.body, {
