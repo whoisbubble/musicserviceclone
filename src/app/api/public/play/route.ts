@@ -48,7 +48,29 @@ function resolvePlaybackUrl(url: string) {
   }
 }
 
-function buildPlaybackHeaders(sourceHeaders: Headers) {
+function toContentDisposition(
+  sourceHeaders: Headers,
+  mode: 'inline' | 'attachment',
+  fallbackName: string
+) {
+  const sourceDisposition = sourceHeaders.get('content-disposition');
+
+  if (!sourceDisposition) {
+    return `${mode}; filename="${fallbackName}"`;
+  }
+
+  if (/^(inline|attachment)/i.test(sourceDisposition)) {
+    return sourceDisposition.replace(/^(inline|attachment)/i, mode);
+  }
+
+  return `${mode}; filename="${fallbackName}"`;
+}
+
+function buildPlaybackHeaders(
+  sourceHeaders: Headers,
+  mode: 'inline' | 'attachment',
+  fallbackName: string
+) {
   const headers = new Headers();
   const contentType = sourceHeaders.get('content-type');
   const contentLength = sourceHeaders.get('content-length');
@@ -60,7 +82,10 @@ function buildPlaybackHeaders(sourceHeaders: Headers) {
   if (contentRange) headers.set('Content-Range', contentRange);
   if (acceptRanges) headers.set('Accept-Ranges', acceptRanges);
 
-  headers.set('Content-Disposition', 'inline');
+  headers.set(
+    'Content-Disposition',
+    toContentDisposition(sourceHeaders, mode, fallbackName)
+  );
   headers.set('Cache-Control', 'no-store');
 
   return headers;
@@ -68,6 +93,7 @@ function buildPlaybackHeaders(sourceHeaders: Headers) {
 
 export async function GET(request: NextRequest) {
   const audioId = request.nextUrl.searchParams.get('audioId');
+  const downloadRequested = request.nextUrl.searchParams.get('download') === '1';
   if (!audioId) {
     return NextResponse.json({ error: 'audioId is required' }, { status: 400 });
   }
@@ -93,6 +119,9 @@ export async function GET(request: NextRequest) {
     }
 
     const playbackUrl = resolvePlaybackUrl(data.url);
+    if (downloadRequested) {
+      playbackUrl.searchParams.set('disposition', 'attachment');
+    }
 
     const streamResponse = await fetch(playbackUrl, {
       method: 'GET',
@@ -106,7 +135,11 @@ export async function GET(request: NextRequest) {
 
     return new NextResponse(streamResponse.body, {
       status: streamResponse.status,
-      headers: buildPlaybackHeaders(streamResponse.headers),
+      headers: buildPlaybackHeaders(
+        streamResponse.headers,
+        downloadRequested ? 'attachment' : 'inline',
+        `${audioId}.mp3`
+      ),
     });
   } catch {
     return NextResponse.json({ error: 'Failed to fetch audio stream' }, { status: 502 });

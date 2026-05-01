@@ -205,7 +205,7 @@ export default function PlaylistDetailPage() {
       for (const track of sampleTracks) {
         const audioId = track.audios?.[0]?.audio_id;
         if (audioId) {
-          const url = await api.getTrackUrl(audioId);
+          const url = await api.getTrackDownloadUrl(audioId);
           if (url) {
             window.open(url, '_blank');
             await new Promise((resolve) => setTimeout(resolve, 300));

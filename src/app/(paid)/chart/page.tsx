@@ -5,6 +5,7 @@ import { Calendar, Download, Minus, TrendingDown, TrendingUp } from 'lucide-reac
 import TrackCard from '@/app/components/tracks/TrackCard';
 import Loader from '@/app/components/ui/Loader';
 import { useChart } from '@/app/hooks/useChart';
+import { api } from '@/app/lib/api';
 
 export default function ChartPage() {
   const [period, setPeriod] = useState<'month' | 'week'>('month');
@@ -26,7 +27,7 @@ export default function ChartPage() {
         const audioId = item.track.audios[0]?.audio_id;
         if (!audioId) continue;
 
-        window.open(`/api/public/download?audioId=${encodeURIComponent(audioId)}`, '_blank');
+        window.open(api.getTrackDownloadUrl(audioId), '_blank');
         await new Promise((resolve) => setTimeout(resolve, 500));
       }
     } catch (downloadError) {

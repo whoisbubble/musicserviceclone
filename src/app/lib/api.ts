@@ -59,12 +59,12 @@ export const api = {
     return response.data;
   },
 
-  async getTrackUrl(audioId: string): Promise<string> {
+  getTrackUrl(audioId: string): string {
     return `/api/public/play?audioId=${encodeURIComponent(audioId)}`;
   },
 
-  async getTrackDownloadUrl(audioId: string): Promise<string> {
-    return `/api/public/download?audioId=${encodeURIComponent(audioId)}`;
+  getTrackDownloadUrl(audioId: string): string {
+    return `/api/public/play?audioId=${encodeURIComponent(audioId)}&download=1`;
   },
 
   async getGenres() {

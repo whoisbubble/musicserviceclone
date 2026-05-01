@@ -5,6 +5,7 @@ import { usePlayUrl } from '@/app/hooks/usePlayUrl';
 import { Play, Download, Clock, Music2, Hash, Globe } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import { STAGES } from '@/app/lib/constants';
+import { api } from '@/app/lib/api';
 
 interface TrackCardProps {
   track: Track;
@@ -150,7 +151,7 @@ export default function TrackCard({ track }: TrackCardProps) {
 
   const handleDownload = () => {
     if (!audioId) return;
-    window.open(`/api/public/download?audioId=${encodeURIComponent(audioId)}`, '_blank');
+    window.open(api.getTrackDownloadUrl(audioId), '_blank');
   };
 
   return (
