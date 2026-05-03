@@ -1,16 +1,7 @@
-﻿import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 
 const MUZVIZOR_API = 'https://muzvizor.com/api/v1';
 const AUTH_TOKEN = process.env.MUZVIZOR_TOKEN || '';
-const CACHE_CLEANUP_CHANCE = 0.1;
-
-type CacheEntry = {
-  data: unknown;
-  expires: number;
-};
-
-const cache = new Map<string, CacheEntry>();
-const inFlight = new Map<string, Promise<unknown>>();
 
 const USER_AGENTS = [
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:147.0) Gecko/20100101 Firefox/147.0',
@@ -85,63 +76,7 @@ function generateRandomHeaders() {
   return headers;
 }
 
-function normalizeParams(searchParams: URLSearchParams) {
-  return [...searchParams.entries()]
-    .sort(([aKey, aValue], [bKey, bValue]) => {
-      if (aKey === bKey) return aValue.localeCompare(bValue);
-      return aKey.localeCompare(bKey);
-    })
-    .map(([key, value]) => `${key}=${value}`)
-    .join('&');
-}
-
-function getCacheTtlMs(path: string, params: URLSearchParams) {
-  if (path.startsWith('genres')) return 6 * 60 * 60 * 1000;
-  if (path.startsWith('chart/')) return 45 * 1000;
-  if (path.startsWith('tracks')) {
-    const query = params.get('query')?.trim();
-    return query ? 20 * 1000 : 15 * 1000;
-  }
-  if (path.startsWith('playlists/')) return 3 * 60 * 1000;
-  return 0;
-}
-
-function isCacheable(path: string) {
-  return !path.includes('check_archive');
-}
-
-function buildCacheKey(path: string, params: URLSearchParams) {
-  return `${path}?${normalizeParams(params)}`;
-}
-
-function getCachedValue(cacheKey: string) {
-  const cached = cache.get(cacheKey);
-  if (!cached) return null;
-  if (cached.expires <= Date.now()) {
-    cache.delete(cacheKey);
-    return null;
-  }
-  return cached.data;
-}
-
-function setCachedValue(cacheKey: string, data: unknown, ttlMs: number) {
-  if (ttlMs <= 0) return;
-  cache.set(cacheKey, {
-    data,
-    expires: Date.now() + ttlMs,
-  });
-
-  if (Math.random() < CACHE_CLEANUP_CHANCE) {
-    const now = Date.now();
-    for (const [key, value] of cache.entries()) {
-      if (value.expires <= now) cache.delete(key);
-    }
-  }
-}
-
 async function fetchJson(url: string, headers: HeadersInit) {
-  await new Promise((resolve) => setTimeout(resolve, 100 + Math.random() * 400));
-
   const response = await fetch(url, { headers });
   if (!response.ok) {
     const error = new Error(`API error ${response.status}`) as Error & { status?: number };
@@ -163,58 +98,20 @@ export async function GET(request: NextRequest) {
   const params = new URLSearchParams(searchParams);
   params.delete('path');
 
-  const cacheable = isCacheable(path);
-  const cacheKey = buildCacheKey(path, params);
-  const ttlMs = getCacheTtlMs(path, params);
-
-  if (cacheable) {
-    const cached = getCachedValue(cacheKey);
-    if (cached !== null) {
-      return NextResponse.json(cached);
-    }
-
-    const pending = inFlight.get(cacheKey);
-    if (pending) {
-      try {
-        const data = await pending;
-        return NextResponse.json(data);
-      } catch (error) {
-        const status = error instanceof Error && 'status' in error ? Number(error.status) || 502 : 502;
-        return NextResponse.json({ error: 'Failed to fetch', collapsed: true }, { status });
-      }
-    }
-  }
-
   try {
     const url = `${MUZVIZOR_API}/${path}${params.toString() ? `?${params.toString()}` : ''}`;
     const headers = generateRandomHeaders();
 
-    if (path.includes('check_archive')) {
-      if (AUTH_TOKEN) {
-        headers.Authorization = `Token ${AUTH_TOKEN}`;
-        headers.Cookie = `token=${AUTH_TOKEN}`;
-      }
+    if (path.includes('check_archive') && AUTH_TOKEN) {
+      headers.Authorization = `Token ${AUTH_TOKEN}`;
+      headers.Cookie = `token=${AUTH_TOKEN}`;
     }
 
-    const requestPromise = fetchJson(url, headers);
-    if (cacheable) {
-      inFlight.set(cacheKey, requestPromise);
-    }
-
-    const data = await requestPromise;
-
-    if (cacheable) {
-      setCachedValue(cacheKey, data, ttlMs);
-    }
-
+    const data = await fetchJson(url, headers);
     return NextResponse.json(data);
   } catch (error) {
     const status = error instanceof Error && 'status' in error ? Number(error.status) || 502 : 502;
     return NextResponse.json({ error: 'Failed to fetch' }, { status });
-  } finally {
-    if (cacheable) {
-      inFlight.delete(cacheKey);
-    }
   }
 }
 
@@ -235,8 +132,6 @@ export async function POST(request: NextRequest) {
       headers.Authorization = `Token ${AUTH_TOKEN}`;
       headers.Cookie = `token=${AUTH_TOKEN}`;
     }
-
-    await new Promise((resolve) => setTimeout(resolve, 100 + Math.random() * 400));
 
     const response = await fetch(`${MUZVIZOR_API}/${path}`, {
       method: 'POST',
