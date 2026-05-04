@@ -12,9 +12,11 @@ import {
 } from 'lucide-react';
 import TrackCard from '@/app/components/tracks/TrackCard';
 import Loader from '@/app/components/ui/Loader';
+import PremiumNotice from '@/app/components/ui/PremiumNotice';
 import { api } from '@/app/lib/api';
 import { generateArchiveUrl } from '@/app/lib/slugify';
 import { Track } from '@/app/lib/types';
+import { useAccessState } from '@/app/components/providers/AccessProvider';
 
 interface PlaylistDetail {
   id: number;
@@ -32,6 +34,7 @@ interface ArchiveResponse {
 }
 
 export default function PlaylistDetailPage() {
+  const access = useAccessState();
   const params = useParams();
   const playlistId = params.id as string;
 
@@ -216,6 +219,15 @@ export default function PlaylistDetailPage() {
       setDownloading(false);
     }
   };
+
+  if (!access.hasAccess) {
+    return (
+      <PremiumNotice
+        title="Детали плейлиста доступны по подписке"
+        description="Внутренности плейлистов и скачивание подборок открываются только для активной подписки."
+      />
+    );
+  }
 
   if (loading) return <Loader />;
 

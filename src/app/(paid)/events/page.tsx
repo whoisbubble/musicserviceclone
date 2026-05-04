@@ -2,6 +2,8 @@
 'use client';
 
 import { Download } from 'lucide-react';
+import PremiumNotice from '@/app/components/ui/PremiumNotice';
+import { useAccessState } from '@/app/components/providers/AccessProvider';
 
 // Список твоих плейлистов
 const PLAYLISTS = [
@@ -245,6 +247,17 @@ const groupedPlaylists = PLAYLISTS.reduce((acc, playlist) => {
 }, {} as Record<string, typeof PLAYLISTS>);
 
 export default function EventsPage() {
+  const access = useAccessState();
+
+  if (!access.hasAccess) {
+    return (
+      <PremiumNotice
+        title="Архивы доступны по подписке"
+        description="Здесь лежат прямые архивы, тематические подборки и дополнительные материалы. Бесплатный режим сюда не открывает доступ."
+      />
+    );
+  }
+
   return (
     <div className="space-y-8">
       {/* Шапка */}

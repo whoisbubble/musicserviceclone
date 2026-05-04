@@ -5,12 +5,14 @@ import { Track } from '@/app/lib/types';
 import { usePlayUrl } from '@/app/hooks/usePlayUrl';
 import { api } from '@/app/lib/api';
 import { STAGES } from '@/app/lib/constants';
+import { useAccessState } from '@/app/components/providers/AccessProvider';
 
 interface TrackCardProps {
   track: Track;
 }
 
 export default function TrackCard({ track }: TrackCardProps) {
+  const access = useAccessState();
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -170,18 +172,24 @@ export default function TrackCard({ track }: TrackCardProps) {
               <button
                 onClick={handlePlay}
                 className={`ascii-button min-w-[132px] ${isPlaying ? 'ascii-button--solid' : 'ascii-button--ghost'}`}
-                title="Прослушать"
+                title={access.hasAccess ? 'Прослушать полностью' : 'Предпрослушка'}
               >
-                {isPlaying ? '[ stop ]' : '[ play ]'}
+                {isPlaying ? 'Стоп' : access.hasAccess ? 'Слушать' : 'Предпрослушка'}
               </button>
 
-              <button
-                onClick={handleDownload}
-                className="ascii-button ascii-button--ghost min-w-[132px]"
-                title="Скачать"
-              >
-                [ download ]
-              </button>
+              {access.hasAccess ? (
+                <button
+                  onClick={handleDownload}
+                  className="ascii-button ascii-button--ghost min-w-[132px]"
+                  title="Скачать"
+                >
+                  Скачать
+                </button>
+              ) : (
+                <div className="rounded-2xl border border-slate-700 bg-slate-950/60 px-4 py-3 text-center text-xs leading-5 text-slate-400 md:max-w-[180px]">
+                  Скачивание доступно по подписке
+                </div>
+              )}
             </>
           )}
 

@@ -6,11 +6,23 @@ import TrackCard from '@/app/components/tracks/TrackCard';
 import Loader from '@/app/components/ui/Loader';
 import { useChart } from '@/app/hooks/useChart';
 import { api } from '@/app/lib/api';
+import PremiumNotice from '@/app/components/ui/PremiumNotice';
+import { useAccessState } from '@/app/components/providers/AccessProvider';
 
 export default function ChartPage() {
+  const access = useAccessState();
   const [period, setPeriod] = useState<'month' | 'week'>('month');
   const [downloading, setDownloading] = useState(false);
   const { data: chartItems, isLoading, error } = useChart(period);
+
+  if (!access.hasAccess) {
+    return (
+      <PremiumNotice
+        title="Чарты доступны по подписке"
+        description="Этот раздел показывает отборные чарты и скачивание подборками. В бесплатном режиме оставили открытым только основной каталог треков."
+      />
+    );
+  }
 
   const getPositionChange = (change: number) => {
     if (change > 0) return <TrendingUp className="w-4 h-4 text-green-500" />;

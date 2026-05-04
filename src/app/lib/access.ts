@@ -1,4 +1,4 @@
-﻿import { getServerSession } from 'next-auth';
+import { getServerSession } from 'next-auth';
 import { authOptions } from '../api/auth/[...nextauth]/authOptions';
 import { prisma } from './prisma';
 import { getSessionUserId } from './auth';
@@ -7,7 +7,15 @@ export async function getUserAccess() {
   const session = await getServerSession(authOptions);
   const userId = getSessionUserId(session);
 
-  if (!userId) return { userId: null, hasAccess: false };
+  if (!userId) {
+    return {
+      userId: null,
+      email: null,
+      hasAccess: false,
+      accessUntil: null,
+      isAuthenticated: false,
+    };
+  }
 
   const ent = await prisma.entitlement.findUnique({
     where: { userId },
@@ -15,7 +23,10 @@ export async function getUserAccess() {
 
   return {
     userId,
+    email: session?.user?.email ?? null,
     hasAccess: isAccessActive(ent?.accessUntil ?? null),
+    accessUntil: ent?.accessUntil ?? null,
+    isAuthenticated: true,
   };
 }
 
@@ -30,4 +41,3 @@ export function isAccessActive(accessUntil?: Date | string | null) {
 export function addDays(base: Date, days: number) {
   return new Date(base.getTime() + days * 24 * 60 * 60 * 1000);
 }
-

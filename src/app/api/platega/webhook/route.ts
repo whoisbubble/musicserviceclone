@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '../../../lib/prisma';
+import { addDays } from '@/app/lib/access';
+import { SUBSCRIPTION_DAYS } from '@/app/lib/subscription';
 
 const DONATE_MIN_AMOUNT_RUB = 10;
 const CONFIRMED_STATUSES = new Set(['CONFIRMED', 'PAID', 'SUCCESS', 'SUCCEEDED', 'COMPLETED']);
@@ -10,24 +12,30 @@ type CallbackPayload = Record<string, unknown> & {
   amount?: number | string;
   currency?: string;
   status?: string;
-  payload?: string | { anonId?: string };
+  payload?: string | { anonId?: string; userId?: string; type?: string; days?: number };
   paymentDetails?: {
     amount?: number | string;
     currency?: string;
   };
 };
 
-function getAnonId(payload: CallbackPayload['payload']) {
+type ParsedPayload = {
+  anonId?: string;
+  userId?: string;
+  type?: string;
+  days?: number;
+};
+
+function getPayloadMeta(payload: CallbackPayload['payload']): ParsedPayload | null {
   if (!payload) return null;
   if (typeof payload === 'string') {
     try {
-      const parsed = JSON.parse(payload) as { anonId?: string };
-      return parsed?.anonId ?? null;
+      return JSON.parse(payload) as ParsedPayload;
     } catch {
       return null;
     }
   }
-  return payload.anonId ?? null;
+  return payload;
 }
 
 function getHeader(req: Request, ...names: string[]) {
@@ -54,6 +62,97 @@ function getCurrency(body: CallbackPayload) {
   return (body.currency ?? body.paymentDetails?.currency ?? 'RUB').toString();
 }
 
+async function handleDonation(transactionId: string, body: CallbackPayload, isConfirmed: boolean) {
+  const now = new Date();
+  const status = String(body.status ?? 'PENDING').toUpperCase();
+  const amount = getAmount(body);
+  const currency = getCurrency(body);
+  const storedStatus = isConfirmed ? 'CONFIRMED' : status;
+  const payloadMeta = getPayloadMeta(body.payload);
+  const anonId = payloadMeta?.anonId ?? null;
+  const existing = await prisma.donation.findUnique({ where: { transactionId } });
+
+  await prisma.donation.upsert({
+    where: { transactionId },
+    create: {
+      anonId: existing?.anonId ?? anonId,
+      transactionId,
+      amount,
+      currency,
+      status: storedStatus,
+      confirmedAt: isConfirmed ? now : null,
+    },
+    update: {
+      anonId: existing?.anonId ?? anonId,
+      status: storedStatus,
+      amount,
+      currency,
+      confirmedAt: isConfirmed ? now : null,
+    },
+  });
+
+  const qualifies = isConfirmed && amount >= DONATE_MIN_AMOUNT_RUB;
+  return NextResponse.json({ ok: true, qualifies });
+}
+
+async function handleSubscription(transactionId: string, body: CallbackPayload, isConfirmed: boolean) {
+  const now = new Date();
+  const status = String(body.status ?? 'PENDING').toUpperCase();
+  const amount = getAmount(body);
+  const currency = getCurrency(body);
+  const storedStatus = isConfirmed ? 'CONFIRMED' : status;
+  const payloadMeta = getPayloadMeta(body.payload);
+  const userId = payloadMeta?.userId;
+  const daysRaw = Number(payloadMeta?.days ?? SUBSCRIPTION_DAYS);
+  const days = Number.isFinite(daysRaw) && daysRaw > 0 ? daysRaw : SUBSCRIPTION_DAYS;
+
+  if (!userId) {
+    return NextResponse.json({ ok: false, error: 'user_missing' }, { status: 400 });
+  }
+
+  await prisma.payment.upsert({
+    where: { transactionId },
+    create: {
+      userId,
+      transactionId,
+      amount,
+      currency,
+      status: storedStatus,
+      confirmedAt: isConfirmed ? now : null,
+    },
+    update: {
+      status: storedStatus,
+      amount,
+      currency,
+      confirmedAt: isConfirmed ? now : null,
+    },
+  });
+
+  if (isConfirmed) {
+    const entitlement = await prisma.entitlement.findUnique({ where: { userId } });
+    const base =
+      entitlement?.accessUntil && entitlement.accessUntil.getTime() > now.getTime()
+        ? entitlement.accessUntil
+        : now;
+    const accessUntil = addDays(base, days);
+
+    await prisma.entitlement.upsert({
+      where: { userId },
+      create: {
+        userId,
+        accessUntil,
+        paidAt: now,
+      },
+      update: {
+        accessUntil,
+        paidAt: now,
+      },
+    });
+  }
+
+  return NextResponse.json({ ok: true, subscription: true, confirmed: isConfirmed });
+}
+
 export async function POST(req: Request) {
   const merchantId = getHeader(req, 'x-merchantid', 'x-merchant-id', 'X-MerchantId');
   const secret = getHeader(req, 'x-secret', 'X-Secret');
@@ -68,34 +167,14 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, error: 'bad_request' }, { status: 400 });
   }
 
-  const now = new Date();
   const status = String(body.status ?? 'PENDING').toUpperCase();
-  const amount = getAmount(body);
-  const currency = getCurrency(body);
   const isConfirmed = CONFIRMED_STATUSES.has(status);
-  const storedStatus = isConfirmed ? 'CONFIRMED' : status;
-  const anonIdFromPayload = getAnonId(body.payload);
-  const existing = await prisma.donation.findUnique({ where: { transactionId } });
+  const payloadMeta = getPayloadMeta(body.payload);
+  const type = payloadMeta?.type ?? 'donate';
 
-  await prisma.donation.upsert({
-    where: { transactionId },
-    create: {
-      anonId: existing?.anonId ?? anonIdFromPayload ?? null,
-      transactionId,
-      amount,
-      currency,
-      status: storedStatus,
-      confirmedAt: isConfirmed ? now : null,
-    },
-    update: {
-      anonId: existing?.anonId ?? anonIdFromPayload ?? null,
-      status: storedStatus,
-      amount,
-      currency,
-      confirmedAt: isConfirmed ? now : null,
-    },
-  });
+  if (type === 'subscription') {
+    return handleSubscription(transactionId, body, isConfirmed);
+  }
 
-  const qualifies = isConfirmed && amount >= DONATE_MIN_AMOUNT_RUB;
-  return NextResponse.json({ ok: true, qualifies });
+  return handleDonation(transactionId, body, isConfirmed);
 }

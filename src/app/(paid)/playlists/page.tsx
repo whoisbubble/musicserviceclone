@@ -9,10 +9,13 @@ import SearchBar from '@/app/components/ui/SearchBar';
 import PlaylistCard from '@/app/components/playlists/PlaylistCard';
 import Pagination from '@/app/components/ui/Pagination';
 import Loader from '@/app/components/ui/Loader';
+import PremiumNotice from '@/app/components/ui/PremiumNotice';
+import { useAccessState } from '@/app/components/providers/AccessProvider';
 
 const ITEMS_PER_PAGE = 20;
 
 export default function PlaylistsPage() {
+  const access = useAccessState();
   const [filters, setFilters] = useState<PlaylistFilterState>({
     search: '',
     genres: [],
@@ -26,6 +29,15 @@ export default function PlaylistsPage() {
   const totalCount = data?.count || 0;
   const totalPages = Math.ceil(totalCount / ITEMS_PER_PAGE);
   const playlists = data?.results || [];
+
+  if (!access.hasAccess) {
+    return (
+      <PremiumNotice
+        title="Плейлисты доступны по подписке"
+        description="Плейлисты, готовые подборки и связанные архивы открываются после оплаты. Бесплатный режим оставляет открытым только основной каталог."
+      />
+    );
+  }
 
   const handleSearch = (query: string) => {
     setFilters((prev) => ({ ...prev, search: query, page: 1 }));
@@ -97,4 +109,3 @@ export default function PlaylistsPage() {
     </div>
   );
 }
-

@@ -1,20 +1,22 @@
-﻿import Link from 'next/link';
+import Link from 'next/link';
 
 export default function Success() {
   return (
-    <div className="mx-auto flex min-h-[70vh] w-full max-w-5xl items-center justify-center px-4 py-10">
-      <div className="w-full max-w-md rounded-3xl border border-slate-700 bg-slate-900/90 p-7 shadow-2xl">
-        <h1 className="text-3xl font-semibold text-slate-100">Спасибо за поддержку</h1>
-        <p className="mt-2 text-sm text-slate-300">
-          Ваш вклад помогает сайту жить и развиваться. Напоминания о донате отключатся после подтверждения платежа вебхуком.
+    <div className="mx-auto max-w-3xl">
+      <div className="panel-card p-8 text-center">
+        <p className="section-kicker">Оплата отправлена</p>
+        <h1 className="mt-3 text-3xl font-semibold text-white">Платёж почти готов</h1>
+        <p className="mt-4 text-sm leading-7 text-slate-300">
+          Как только вебхук подтвердит транзакцию, подписка автоматически привяжется к аккаунту.
+          После этого откроются полное прослушивание, скачивание и закрытые разделы.
         </p>
 
-        <div className="mt-6 flex gap-3">
-          <Link className="rounded-xl bg-slate-100 px-5 py-3 font-medium text-slate-900" href="/tracks">
-            Перейти к трекам
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <Link className="primary-button" href="/account">
+            Проверить кабинет
           </Link>
-          <Link className="rounded-xl border border-slate-600 px-5 py-3 font-medium text-slate-200" href="/pay">
-            Ещё донат
+          <Link className="secondary-button" href="/tracks">
+            Вернуться к трекам
           </Link>
         </div>
       </div>

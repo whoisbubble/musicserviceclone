@@ -1,134 +1,186 @@
-"use client";
+'use client';
 
+import { signIn } from 'next-auth/react';
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 
-const projects = [
-  'tex.bostoncrew.ru',
-  'fuzzyemotions.bostoncrew.ru',
-];
+const projects = ['tex.bostoncrew.ru', 'fuzzyemotions.bostoncrew.ru'];
+
+type Mode = 'login' | 'register';
 
 export default function LoginPage() {
-  const [code, setCode] = useState('');
+  const router = useRouter();
+  const [mode, setMode] = useState<Mode>('login');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
-  async function onSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setErr(null);
     setLoading(true);
 
     try {
-      const r = await fetch('/api/access/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code }),
+      if (mode === 'register') {
+        const registerResponse = await fetch('/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password }),
+        });
+
+        const registerData = await registerResponse.json().catch(() => ({}));
+        if (!registerResponse.ok || !registerData.ok) {
+          if (registerData?.error === 'email_taken') {
+            setErr('Такой email уже зарегистрирован');
+          } else {
+            setErr('Не удалось создать аккаунт');
+          }
+          return;
+        }
+      }
+
+      const result = await signIn('credentials', {
+        redirect: false,
+        email,
+        password,
       });
 
-      const data = await r.json().catch(() => ({}));
-      if (!r.ok || !data.ok) {
-        setErr('Неверный код доступа');
+      if (!result || result.error) {
+        setErr(mode === 'login' ? 'Неверный email или пароль' : 'Аккаунт создан, но вход не удался');
         return;
       }
 
-      window.location.href = '/tracks';
+      router.push('/tracks');
+      router.refresh();
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <div className="mx-auto flex min-h-screen w-full max-w-7xl items-center px-4 py-10 md:px-6">
-      <div className="grid w-full gap-6 lg:grid-cols-[1.35fr_0.9fr]">
-        <section className="ascii-frame flex flex-col justify-between p-6 md:p-8">
-          <div>
-            <p className="ascii-kicker">private gateway</p>
-            <h1 className="mt-4 max-w-3xl text-3xl font-bold uppercase leading-tight tracking-[0.12em] text-[var(--text-strong)] md:text-5xl">
-              BOSTONCREW.RU - ТВОРЧЕСКАЯ ТИМЧИКА
-            </h1>
-
-            <div className="ascii-divider my-6" />
-
-            <p className="max-w-3xl text-sm leading-7 text-[var(--text-muted)] md:text-base">
-              Закрытая точка входа в музыкальное облако и связанные проекты. Всё собрано в одном
-              тёмном каталоге: музыка, плейлисты, архивы и побочные домены команды.
-            </p>
-
-            <div className="mt-8 grid gap-4 md:grid-cols-[1fr_auto]">
-              <div className="ascii-panel p-5">
-                <p className="text-xs uppercase tracking-[0.18em] text-[var(--text-soft)]">/ active projects</p>
-                <div className="mt-4 space-y-3">
-                  {projects.map((project, index) => (
-                    <a
-                      key={project}
-                      href={`https://${project}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="ascii-link block text-sm uppercase tracking-[0.16em] md:text-base"
-                    >
-                      [{String(index + 1).padStart(2, '0')}] {project}
-                    </a>
-                  ))}
-                </div>
-              </div>
-
-              <div className="ascii-panel flex min-h-[180px] flex-col justify-between p-5">
-                <div>
-                  <p className="text-5xl font-bold leading-none text-[var(--accent)]">?</p>
-                  <p className="mt-4 text-xs uppercase tracking-[0.18em] text-[var(--text-soft)]">
-                    soon
-                  </p>
-                </div>
-                <p className="text-sm leading-6 text-[var(--text-muted)]">
-                  Скоро тут появятся новые проекты. Знак вопроса специально висит как маяк:
-                  коллекция будет расширяться.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <p className="mt-8 border-t border-[var(--line-main)] pt-5 text-sm uppercase tracking-[0.16em] text-[var(--text-muted)]">
-            введи код и попади на основную страницу скачивания музона
+    <div className="grid w-full gap-6 lg:grid-cols-[1.15fr_0.85fr]">
+      <section className="panel-card flex flex-col justify-between p-8 md:p-10">
+        <div>
+          <p className="section-kicker">BostonCrew access</p>
+          <h1 className="mt-4 text-4xl font-semibold tracking-tight text-white md:text-5xl">
+            BOSTONCREW.RU
+          </h1>
+          <p className="mt-3 max-w-3xl text-lg text-slate-300">
+            Творческая тимчика, музыкальный архив и приватные разделы для тех, кому реально нужно
+            пользоваться базой, а не просто иметь общий код доступа.
           </p>
-        </section>
 
-        <section className="ascii-panel flex items-center p-6 md:p-8">
-          <div className="w-full">
-            <p className="ascii-kicker">access code</p>
-            <h2 className="mt-4 text-2xl font-bold uppercase tracking-[0.12em] text-[var(--text-strong)] md:text-3xl">
-              [ unlock bostoncrew ]
-            </h2>
-            <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">
-              Введи код доступа, чтобы открыть основную музыкальную страницу, прослушивание и
-              загрузку треков.
-            </p>
-
-            <form onSubmit={onSubmit} className="mt-8 space-y-4">
-              <div>
-                <p className="mb-2 text-xs uppercase tracking-[0.18em] text-[var(--text-soft)]">
-                  input / secret code
-                </p>
-                <input
-                  className="ascii-input"
-                  placeholder="вставь код доступа"
-                  value={code}
-                  onChange={(e) => setCode(e.target.value)}
-                  autoComplete="off"
-                />
+          <div className="mt-8 grid gap-4 md:grid-cols-2">
+            <div className="panel-card p-5">
+              <p className="text-xs uppercase tracking-[0.16em] text-slate-500">Сейчас живут</p>
+              <div className="mt-4 space-y-3">
+                {projects.map((project) => (
+                  <a
+                    key={project}
+                    href={`https://${project}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="block text-sm font-medium text-sky-300 hover:text-white"
+                  >
+                    {project}
+                  </a>
+                ))}
               </div>
+            </div>
 
-              <button className="ascii-button ascii-button--solid w-full justify-center py-4" disabled={loading}>
-                {loading ? '[ checking ]' : '[ open archive ]'}
-              </button>
-            </form>
-
-            {err && <p className="mt-4 text-sm uppercase tracking-[0.1em] text-[var(--danger)]">{err}</p>}
-
-            <div className="mt-8 border-t border-[var(--line-main)] pt-4 text-xs uppercase tracking-[0.16em] text-[var(--text-soft)]">
-              auth://bostoncrew/login
+            <div className="panel-card p-5">
+              <p className="text-xs uppercase tracking-[0.16em] text-slate-500">Подписка</p>
+              <p className="mt-4 text-lg font-medium text-white">300 ₽ / 30 дней</p>
+              <p className="mt-3 text-sm leading-6 text-slate-300">
+                Бесплатно: поиск, просмотр каталога и предпрослушка. Платно: полное
+                прослушивание, скачивание и все дополнительные разделы.
+              </p>
             </div>
           </div>
-        </section>
-      </div>
+        </div>
+
+        <p className="mt-8 text-sm text-slate-400">
+          Вход через личный аккаунт. Общий код `FRIENDS-8247` больше не нужен.
+        </p>
+      </section>
+
+      <section className="panel-card p-8 md:p-10">
+        <div className="flex gap-2 rounded-2xl border border-slate-700 bg-slate-950/70 p-2">
+          <button
+            type="button"
+            onClick={() => setMode('login')}
+            className={mode === 'login' ? 'primary-button flex-1' : 'secondary-button flex-1'}
+          >
+            Вход
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode('register')}
+            className={mode === 'register' ? 'primary-button flex-1' : 'secondary-button flex-1'}
+          >
+            Регистрация
+          </button>
+        </div>
+
+        <h2 className="mt-8 text-3xl font-semibold text-white">
+          {mode === 'login' ? 'Войти в кабинет' : 'Создать кабинет'}
+        </h2>
+        <p className="mt-3 text-sm leading-6 text-slate-300">
+          {mode === 'login'
+            ? 'Войди в свой аккаунт, чтобы управлять подпиской и видеть свой статус доступа.'
+            : 'Создай аккаунт, чтобы оформить подписку и пользоваться сайтом без общего кода.'}
+        </p>
+
+        <form onSubmit={handleSubmit} className="mt-8 space-y-4">
+          <div>
+            <p className="mb-2 text-sm text-slate-400">Email</p>
+            <input
+              type="email"
+              className="field-input"
+              placeholder="you@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoComplete="email"
+            />
+          </div>
+
+          <div>
+            <p className="mb-2 text-sm text-slate-400">Пароль</p>
+            <input
+              type="password"
+              className="field-input"
+              placeholder="Минимум 6 символов"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+            />
+          </div>
+
+          <button type="submit" className="primary-button w-full justify-center" disabled={loading}>
+            {loading
+              ? 'Подождите...'
+              : mode === 'login'
+                ? 'Войти'
+                : 'Создать аккаунт и войти'}
+          </button>
+        </form>
+
+        {err && <p className="mt-4 text-sm text-red-400">{err}</p>}
+
+        <div className="mt-8 rounded-2xl border border-slate-700 bg-slate-950/70 p-4 text-sm text-slate-300">
+          <p className="font-medium text-white">Что дальше</p>
+          <p className="mt-2">
+            1. Заходишь в аккаунт.
+          </p>
+          <p className="mt-1">
+            2. Бесплатно смотришь базу и слушаешь предпрослушки.
+          </p>
+          <p className="mt-1">
+            3. Если нужен полный доступ, оформляешь подписку 300 ₽.
+          </p>
+        </div>
+      </section>
     </div>
   );
 }

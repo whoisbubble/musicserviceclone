@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getUserAccess } from '@/app/lib/access';
 
 const MUZVIZOR_API = 'https://muzvizor.com/api/v1';
 const MUZVIZOR_ORIGIN = 'https://muzvizor.com';
@@ -91,6 +92,33 @@ function buildPlaybackHeaders(
   return headers;
 }
 
+async function resolveFullPlaybackUrl(audioId: string) {
+  const playResponse = await fetch(`${MUZVIZOR_API}/audios/${audioId}/play/`, {
+    method: 'POST',
+    headers: getApiHeaders(),
+    body: JSON.stringify({ audio_id: audioId }),
+    cache: 'no-store',
+  });
+
+  if (!playResponse.ok) {
+    return NextResponse.json(
+      { error: 'Failed to resolve audio url' },
+      { status: playResponse.status || 502 }
+    );
+  }
+
+  const data = (await playResponse.json()) as { url?: unknown };
+  if (typeof data.url !== 'string' || !data.url) {
+    return NextResponse.json({ error: 'Audio url not found' }, { status: 404 });
+  }
+
+  return resolvePlaybackUrl(data.url);
+}
+
+function resolvePreviewUrl(audioId: string) {
+  return new URL(`${MUZVIZOR_API}/audios/${audioId}/download_link/`);
+}
+
 export async function GET(request: NextRequest) {
   const audioId = request.nextUrl.searchParams.get('audioId');
   const downloadRequested = request.nextUrl.searchParams.get('download') === '1';
@@ -98,27 +126,25 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'audioId is required' }, { status: 400 });
   }
 
+  const access = await getUserAccess();
+
+  if (downloadRequested && !access.hasAccess) {
+    return NextResponse.json(
+      { error: 'subscription_required', message: 'Download is available only with subscription' },
+      { status: 403 }
+    );
+  }
+
   try {
-    const playResponse = await fetch(`${MUZVIZOR_API}/audios/${audioId}/play/`, {
-      method: 'POST',
-      headers: getApiHeaders(),
-      body: JSON.stringify({ audio_id: audioId }),
-      cache: 'no-store',
-    });
+    const playbackUrlOrResponse = access.hasAccess
+      ? await resolveFullPlaybackUrl(audioId)
+      : resolvePreviewUrl(audioId);
 
-    if (!playResponse.ok) {
-      return NextResponse.json(
-        { error: 'Failed to resolve audio url' },
-        { status: playResponse.status || 502 }
-      );
+    if (playbackUrlOrResponse instanceof NextResponse) {
+      return playbackUrlOrResponse;
     }
 
-    const data = (await playResponse.json()) as { url?: unknown };
-    if (typeof data.url !== 'string' || !data.url) {
-      return NextResponse.json({ error: 'Audio url not found' }, { status: 404 });
-    }
-
-    const playbackUrl = resolvePlaybackUrl(data.url);
+    const playbackUrl = playbackUrlOrResponse;
     if (downloadRequested) {
       playbackUrl.searchParams.set('disposition', 'attachment');
     }
@@ -127,10 +153,19 @@ export async function GET(request: NextRequest) {
       method: 'GET',
       headers: getStreamHeaders(request.headers.get('range')),
       cache: 'no-store',
+      redirect: 'manual',
     });
 
+    const location = streamResponse.headers.get('location');
+    if (location) {
+      return NextResponse.redirect(location);
+    }
+
     if (!streamResponse.ok || !streamResponse.body) {
-      return NextResponse.redirect(playbackUrl);
+      return NextResponse.json(
+        { error: 'Failed to fetch audio stream' },
+        { status: streamResponse.status || 502 }
+      );
     }
 
     return new NextResponse(streamResponse.body, {

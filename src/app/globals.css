@@ -4,63 +4,44 @@
 
 :root {
   color-scheme: dark;
-  --bg-main: #040404;
-  --bg-panel: #0b0b0b;
-  --bg-panel-2: #101010;
-  --bg-panel-3: #151515;
-  --text-main: #d5d7cf;
-  --text-strong: #f4f6ed;
-  --text-muted: #97a08f;
-  --text-soft: #687061;
-  --line-main: #242824;
-  --line-strong: #3b4139;
-  --accent: #b7ff75;
-  --accent-soft: rgba(183, 255, 117, 0.14);
-  --danger: #ff7676;
+  --bg-main: #07111f;
+  --bg-elevated: rgba(10, 18, 32, 0.88);
+  --bg-panel: rgba(13, 23, 39, 0.92);
+  --bg-panel-strong: rgba(18, 30, 50, 0.98);
+  --text-main: #d8e3f5;
+  --text-strong: #f6fbff;
+  --text-muted: #a5b4cf;
+  --text-soft: #7282a0;
+  --line-main: rgba(132, 157, 193, 0.2);
+  --line-strong: rgba(132, 157, 193, 0.32);
+  --accent: #69e2ff;
+  --accent-strong: #88efff;
+  --accent-soft: rgba(105, 226, 255, 0.16);
+  --success: #76e4a1;
+  --danger: #ff8f99;
 }
 
 html {
-  background: var(--bg-main);
+  background: #07111f;
 }
 
 body {
   min-height: 100vh;
   background:
-    radial-gradient(circle at top left, rgba(183, 255, 117, 0.07), transparent 28%),
-    radial-gradient(circle at bottom right, rgba(122, 255, 214, 0.05), transparent 24%),
-    repeating-linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.02) 0,
-      rgba(255, 255, 255, 0.02) 1px,
-      transparent 1px,
-      transparent 4px
-    ),
-    linear-gradient(180deg, #040404 0%, #070707 55%, #050505 100%);
+    radial-gradient(circle at top left, rgba(105, 226, 255, 0.16), transparent 30%),
+    radial-gradient(circle at top right, rgba(123, 92, 255, 0.12), transparent 24%),
+    linear-gradient(180deg, #07111f 0%, #091624 38%, #0a1421 100%);
   color: var(--text-main);
-  text-rendering: geometricPrecision;
-}
-
-body::before {
-  content: '';
-  pointer-events: none;
-  position: fixed;
-  inset: 0;
-  opacity: 0.22;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-  background-size: 24px 24px;
-  mask-image: radial-gradient(circle at center, black 45%, transparent 100%);
+  text-rendering: optimizeLegibility;
 }
 
 * {
-  border-color: var(--line-main);
-  scrollbar-color: var(--line-strong) var(--bg-panel);
+  scrollbar-color: var(--line-strong) transparent;
 }
 
 *::selection {
   background: var(--accent);
-  color: #090909;
+  color: #08111b;
 }
 
 a,
@@ -73,16 +54,16 @@ textarea {
     border-color 160ms ease,
     color 160ms ease,
     opacity 160ms ease,
-    transform 160ms ease;
+    transform 160ms ease,
+    box-shadow 160ms ease;
 }
 
 input,
 select,
 textarea {
-  background-color: var(--bg-panel-2);
-  color: var(--text-strong);
+  background-color: rgba(9, 17, 31, 0.88);
+  color: var(--text-main);
   border: 1px solid var(--line-main);
-  border-radius: 0;
 }
 
 input::placeholder,
@@ -94,43 +75,8 @@ input:focus,
 select:focus,
 textarea:focus {
   outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px rgba(183, 255, 117, 0.4);
-}
-
-button:disabled {
-  cursor: not-allowed;
-}
-
-@keyframes slide-up {
-  from {
-    transform: translateY(24px);
-    opacity: 0;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
-
-@keyframes terminal-flicker {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  48% {
-    opacity: 0.97;
-  }
-  50% {
-    opacity: 0.94;
-  }
-  52% {
-    opacity: 0.985;
-  }
-}
-
-.animate-slide-up {
-  animation: slide-up 0.3s ease-out;
+  border-color: rgba(105, 226, 255, 0.64);
+  box-shadow: 0 0 0 3px rgba(105, 226, 255, 0.14);
 }
 
 .prose {
@@ -139,97 +85,102 @@ button:disabled {
 }
 
 @layer components {
-  .ascii-shell {
-    position: relative;
-    isolation: isolate;
-    animation: terminal-flicker 10s linear infinite;
-  }
-
+  .panel-card,
+  .ascii-panel,
   .ascii-frame {
     border: 1px solid var(--line-main);
+    border-radius: 24px;
     background:
-      linear-gradient(180deg, rgba(255, 255, 255, 0.015), transparent 36%),
+      linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent 38%),
       var(--bg-panel);
     box-shadow:
-      inset 0 0 0 1px rgba(255, 255, 255, 0.025),
-      0 0 0 1px rgba(183, 255, 117, 0.03);
+      inset 0 1px 0 rgba(255, 255, 255, 0.035),
+      0 18px 45px rgba(0, 0, 0, 0.22);
+    backdrop-filter: blur(14px);
   }
 
-  .ascii-panel {
-    border: 1px solid var(--line-main);
-    background:
-      linear-gradient(180deg, rgba(183, 255, 117, 0.025), transparent 42%),
-      var(--bg-panel-2);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.025);
-  }
-
-  .ascii-button {
+  .primary-button,
+  .ascii-button--solid {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    border: 1px solid var(--line-strong);
-    background: var(--bg-panel-3);
-    color: var(--text-strong);
-    padding: 0.7rem 1rem;
-    text-transform: uppercase;
-    letter-spacing: 0.14em;
-    font-size: 0.74rem;
-    line-height: 1;
+    border-radius: 16px;
+    border: 1px solid rgba(105, 226, 255, 0.36);
+    background: linear-gradient(180deg, rgba(105, 226, 255, 0.95), rgba(72, 211, 255, 0.88));
+    color: #08111b;
+    padding: 0.9rem 1.2rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+    box-shadow: 0 16px 30px rgba(105, 226, 255, 0.18);
   }
 
-  .ascii-button:hover {
-    border-color: var(--accent);
-    color: var(--accent);
-    background: rgba(183, 255, 117, 0.08);
-  }
-
-  .ascii-button--solid {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: #090909;
-  }
-
+  .primary-button:hover,
   .ascii-button--solid:hover {
-    background: #d5ffad;
-    color: #090909;
+    transform: translateY(-1px);
+    background: linear-gradient(180deg, rgba(136, 239, 255, 0.98), rgba(105, 226, 255, 0.92));
   }
 
+  .secondary-button,
+  .ascii-button,
   .ascii-button--ghost {
-    background: transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 16px;
+    border: 1px solid var(--line-strong);
+    background: rgba(255, 255, 255, 0.02);
+    color: var(--text-main);
+    padding: 0.85rem 1.15rem;
+    font-size: 0.92rem;
+    font-weight: 500;
   }
 
+  .secondary-button:hover,
+  .ascii-button:hover,
+  .ascii-button--ghost:hover {
+    border-color: rgba(105, 226, 255, 0.48);
+    background: rgba(105, 226, 255, 0.08);
+    color: var(--text-strong);
+    transform: translateY(-1px);
+  }
+
+  .field-input,
   .ascii-input {
     width: 100%;
-    border: 1px solid var(--line-strong);
-    background: var(--bg-panel-3);
-    color: var(--text-strong);
-    padding: 0.9rem 1rem;
-    font-size: 0.95rem;
-    letter-spacing: 0.04em;
+    border-radius: 18px;
+    border: 1px solid var(--line-main);
+    background: rgba(7, 15, 28, 0.92);
+    padding: 0.95rem 1rem;
+    color: var(--text-main);
   }
 
+  .section-kicker,
   .ascii-kicker {
     color: var(--accent);
-    font-size: 0.72rem;
+    font-size: 0.76rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
     text-transform: uppercase;
-    letter-spacing: 0.24em;
   }
 
   .ascii-link {
-    color: var(--accent);
+    color: var(--accent-strong);
   }
 
   .ascii-link:hover {
-    color: #d5ffad;
+    color: white;
   }
 
   .ascii-tag {
-    border: 1px solid var(--line-strong);
-    background: rgba(183, 255, 117, 0.05);
+    border-radius: 999px;
+    border: 1px solid rgba(105, 226, 255, 0.26);
+    background: rgba(105, 226, 255, 0.09);
     color: var(--text-main);
-    padding: 0.34rem 0.55rem;
+    padding: 0.35rem 0.7rem;
     font-size: 0.72rem;
+    font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
   }
@@ -241,46 +192,40 @@ button:disabled {
 }
 
 @layer utilities {
-  .rounded-lg,
-  .rounded-xl,
-  .rounded-2xl,
-  .rounded-3xl,
-  .rounded-full {
-    border-radius: 0 !important;
-  }
-
-  .shadow-2xl,
-  .shadow-lg,
-  .shadow-md,
-  .hover\:shadow-lg:hover {
-    box-shadow: none !important;
-  }
-
   .bg-white {
-    background-color: var(--bg-panel-2) !important;
+    background-color: var(--bg-panel) !important;
   }
 
   .bg-gray-50,
   .bg-gray-100 {
-    background-color: var(--bg-panel-3) !important;
+    background-color: rgba(17, 28, 46, 0.92) !important;
   }
 
   .bg-gray-200 {
-    background-color: #1c1c1c !important;
+    background-color: rgba(34, 49, 74, 0.96) !important;
   }
 
   .bg-purple-600,
   .bg-slate-100,
   .bg-green-600 {
-    background-color: var(--accent) !important;
-    color: #090909 !important;
+    background: linear-gradient(180deg, rgba(105, 226, 255, 0.95), rgba(72, 211, 255, 0.88)) !important;
+    color: #08111b !important;
   }
 
-  .bg-purple-100,
-  .bg-yellow-100,
-  .bg-red-100,
+  .bg-purple-100 {
+    background-color: rgba(105, 226, 255, 0.08) !important;
+  }
+
+  .bg-yellow-100 {
+    background-color: rgba(255, 208, 112, 0.12) !important;
+  }
+
+  .bg-red-100 {
+    background-color: rgba(255, 143, 153, 0.12) !important;
+  }
+
   .bg-orange-100 {
-    background-color: rgba(183, 255, 117, 0.08) !important;
+    background-color: rgba(255, 178, 102, 0.12) !important;
   }
 
   .bg-slate-800,
@@ -289,7 +234,7 @@ button:disabled {
   .bg-slate-950,
   .bg-slate-950\/90,
   .bg-slate-950\/95 {
-    background-color: rgba(10, 10, 10, 0.92) !important;
+    background-color: rgba(9, 17, 31, 0.92) !important;
   }
 
   .text-gray-900,
@@ -312,19 +257,28 @@ button:disabled {
 
   .text-purple-300,
   .text-purple-700,
-  .text-purple-800,
-  .text-green-700,
-  .text-yellow-800,
-  .text-red-800,
-  .text-orange-800,
-  .text-green-500 {
-    color: var(--accent) !important;
+  .text-purple-800 {
+    color: var(--accent-strong) !important;
   }
 
-  .text-red-400,
+  .text-green-700,
+  .text-green-500 {
+    color: var(--success) !important;
+  }
+
+  .text-yellow-800 {
+    color: #ffd072 !important;
+  }
+
+  .text-red-800,
+  .text-red-600,
   .text-red-500,
-  .text-red-600 {
+  .text-red-400 {
     color: var(--danger) !important;
+  }
+
+  .text-orange-800 {
+    color: #ffb266 !important;
   }
 
   .border,
@@ -342,13 +296,6 @@ button:disabled {
   .hover\:bg-gray-200:hover,
   .hover\:bg-slate-700:hover,
   .hover\:bg-slate-800:hover {
-    background-color: rgba(183, 255, 117, 0.08) !important;
-  }
-
-  .hover\:bg-purple-700:hover,
-  .hover\:bg-green-700:hover,
-  .hover\:bg-white:hover {
-    background-color: #d5ffad !important;
-    color: #090909 !important;
+    background-color: rgba(105, 226, 255, 0.07) !important;
   }
 }
