@@ -1,5 +1,3 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-
 interface PaginationProps {
   currentPage: number;
   totalPages: number;
@@ -11,53 +9,46 @@ export default function Pagination({ currentPage, totalPages, onPageChange }: Pa
 
   const getPages = () => {
     if (totalPages <= 5) {
-      return Array.from({ length: totalPages }, (_, i) => i + 1);
+      return Array.from({ length: totalPages }, (_, index) => index + 1);
     }
-    
+
     if (currentPage <= 3) {
       return [1, 2, 3, 4, 5];
     }
-    
+
     if (currentPage >= totalPages - 2) {
       return [totalPages - 4, totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
     }
-    
+
     return [currentPage - 2, currentPage - 1, currentPage, currentPage + 1, currentPage + 2];
   };
 
   const pages = getPages();
 
   return (
-    <div className="flex items-center justify-center gap-2 mt-8">
+    <div className="mt-8 flex flex-wrap items-center justify-center gap-2">
       <button
         onClick={() => onPageChange(currentPage - 1)}
         disabled={currentPage === 1}
-        className="p-2 rounded-lg border disabled:opacity-50 hover:bg-gray-50"
+        className="ascii-button ascii-button--ghost"
       >
-        <ChevronLeft className="w-5 h-5" />
+        [ prev ]
       </button>
 
       {pages[0] > 1 && (
         <>
-          <button
-            onClick={() => onPageChange(1)}
-            className="px-4 py-2 rounded-lg border hover:bg-gray-50"
-          >
+          <button onClick={() => onPageChange(1)} className="ascii-button ascii-button--ghost">
             1
           </button>
-          {pages[0] > 2 && <span className="px-2">...</span>}
+          {pages[0] > 2 && <span className="px-2 text-sm text-[var(--text-soft)]">...</span>}
         </>
       )}
 
-      {pages.map(page => (
+      {pages.map((page) => (
         <button
           key={page}
           onClick={() => onPageChange(page)}
-          className={`px-4 py-2 rounded-lg border transition
-            ${currentPage === page
-              ? 'bg-purple-600 text-white border-purple-600'
-              : 'hover:bg-gray-50'
-            }`}
+          className={`ascii-button ${currentPage === page ? 'ascii-button--solid' : 'ascii-button--ghost'}`}
         >
           {page}
         </button>
@@ -65,11 +56,10 @@ export default function Pagination({ currentPage, totalPages, onPageChange }: Pa
 
       {pages[pages.length - 1] < totalPages && (
         <>
-          {pages[pages.length - 1] < totalPages - 1 && <span className="px-2">...</span>}
-          <button
-            onClick={() => onPageChange(totalPages)}
-            className="px-4 py-2 rounded-lg border hover:bg-gray-50"
-          >
+          {pages[pages.length - 1] < totalPages - 1 && (
+            <span className="px-2 text-sm text-[var(--text-soft)]">...</span>
+          )}
+          <button onClick={() => onPageChange(totalPages)} className="ascii-button ascii-button--ghost">
             {totalPages}
           </button>
         </>
@@ -78,9 +68,9 @@ export default function Pagination({ currentPage, totalPages, onPageChange }: Pa
       <button
         onClick={() => onPageChange(currentPage + 1)}
         disabled={currentPage === totalPages}
-        className="p-2 rounded-lg border disabled:opacity-50 hover:bg-gray-50"
+        className="ascii-button ascii-button--ghost"
       >
-        <ChevronRight className="w-5 h-5" />
+        [ next ]
       </button>
     </div>
   );

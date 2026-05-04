@@ -1,7 +1,6 @@
-﻿'use client';
+'use client';
 
 import { useState } from 'react';
-import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useGenres } from '@/app/hooks/useGenres';
 import { TrackFilterState } from '@/app/lib/types';
 import { STAGES, KEYS, LANGUAGES, BPM_RANGE } from '@/app/lib/constants';
@@ -25,7 +24,7 @@ export default function TrackFilters({ filters, onChange }: TrackFiltersProps) {
 
   const toggleStage = (stage: string) => {
     const newStages = filters.stage.includes(stage)
-      ? filters.stage.filter((s) => s !== stage)
+      ? filters.stage.filter((value) => value !== stage)
       : [...filters.stage, stage];
 
     onChange({ stage: newStages });
@@ -33,7 +32,7 @@ export default function TrackFilters({ filters, onChange }: TrackFiltersProps) {
 
   const toggleKey = (key: string) => {
     const newKeys = filters.key.includes(key)
-      ? filters.key.filter((k) => k !== key)
+      ? filters.key.filter((value) => value !== key)
       : [...filters.key, key];
 
     onChange({ key: newKeys });
@@ -41,141 +40,138 @@ export default function TrackFilters({ filters, onChange }: TrackFiltersProps) {
 
   const toggleLanguage = (lang: string) => {
     const newLangs = filters.language.includes(lang)
-      ? filters.language.filter((l) => l !== lang)
+      ? filters.language.filter((value) => value !== lang)
       : [...filters.language, lang];
 
     onChange({ language: newLangs });
   };
 
+  const filterButtonClass = (selected: boolean) =>
+    `ascii-button px-3 py-2 ${selected ? 'ascii-button--solid' : 'ascii-button--ghost'}`;
+
   return (
-    <div className="bg-white rounded-xl border p-4 space-y-4">
-      <button
-        onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center justify-between w-full text-left font-medium"
-      >
-        <span>Фильтры</span>
-        {isOpen ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
-      </button>
+    <div className="ascii-panel p-4 md:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="ascii-kicker">filters</p>
+          <p className="mt-1 text-sm uppercase tracking-[0.16em] text-[var(--text-muted)]">
+            stage / genre / bpm / key / language / hits
+          </p>
+        </div>
+
+        <button
+          onClick={() => setIsOpen((value) => !value)}
+          className="ascii-button ascii-button--ghost"
+        >
+          {isOpen ? '[-] collapse' : '[+] expand'}
+        </button>
+      </div>
 
       {isOpen && (
-        <div className="space-y-6 pt-4 border-t">
-          <div>
-            <label className="text-sm font-medium text-gray-700">Стадия</label>
-            <div className="flex flex-wrap gap-2 mt-2">
+        <div className="mt-5 space-y-6 border-t border-[var(--line-main)] pt-5">
+          <section className="space-y-2">
+            <p className="text-xs uppercase tracking-[0.18em] text-[var(--text-soft)]">/ stage</p>
+            <div className="flex flex-wrap gap-2">
               {STAGES.map((stage) => (
                 <button
                   key={stage.value}
                   onClick={() => toggleStage(stage.value)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-medium transition ${
-                    filters.stage.includes(stage.value)
-                      ? stage.color
-                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                  }`}
+                  className={filterButtonClass(filters.stage.includes(stage.value))}
                 >
                   {stage.label}
                 </button>
               ))}
             </div>
-          </div>
+          </section>
 
-          <div>
-            <label className="text-sm font-medium text-gray-700">Жанр</label>
+          <section className="space-y-2">
+            <p className="text-xs uppercase tracking-[0.18em] text-[var(--text-soft)]">/ genre</p>
             {genresLoading ? (
-              <div className="mt-2 text-sm text-gray-400">Загрузка жанров...</div>
+              <div className="text-sm text-[var(--text-soft)]">loading genres...</div>
             ) : (
-              <div className="flex flex-wrap gap-2 mt-2 max-h-40 overflow-y-auto p-1">
+              <div className="flex max-h-48 flex-wrap gap-2 overflow-y-auto pr-1">
                 {genres.map((genre) => (
                   <button
                     key={genre.id}
                     onClick={() => toggleGenre(genre.id)}
-                    className={`px-3 py-1.5 rounded-full text-xs transition whitespace-nowrap ${
-                      filters.genres.includes(genre.id)
-                        ? 'bg-purple-600 text-white'
-                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                    }`}
+                    className={filterButtonClass(filters.genres.includes(genre.id))}
                   >
                     {genre.name}
                   </button>
                 ))}
               </div>
             )}
-          </div>
+          </section>
 
-          <div className="grid grid-cols-2 gap-4">
+          <section className="grid gap-4 md:grid-cols-2">
             <div>
-              <label className="text-sm font-medium text-gray-700">BPM от</label>
+              <p className="mb-2 text-xs uppercase tracking-[0.18em] text-[var(--text-soft)]">/ bpm min</p>
               <input
                 type="number"
                 min={BPM_RANGE.min}
                 max={BPM_RANGE.max}
                 value={filters.bpmMin || ''}
                 onChange={(e) => onChange({ bpmMin: Number(e.target.value) })}
-                className="mt-1 w-full px-3 py-2 border rounded-lg text-sm"
+                className="ascii-input"
                 placeholder={String(BPM_RANGE.min)}
               />
             </div>
+
             <div>
-              <label className="text-sm font-medium text-gray-700">BPM до</label>
+              <p className="mb-2 text-xs uppercase tracking-[0.18em] text-[var(--text-soft)]">/ bpm max</p>
               <input
                 type="number"
                 min={BPM_RANGE.min}
                 max={BPM_RANGE.max}
                 value={filters.bpmMax || ''}
                 onChange={(e) => onChange({ bpmMax: Number(e.target.value) })}
-                className="mt-1 w-full px-3 py-2 border rounded-lg text-sm"
+                className="ascii-input"
                 placeholder={String(BPM_RANGE.max)}
               />
             </div>
-          </div>
+          </section>
 
-          <div>
-            <label className="text-sm font-medium text-gray-700">Тональность</label>
-            <div className="flex flex-wrap gap-1 mt-2">
+          <section className="space-y-2">
+            <p className="text-xs uppercase tracking-[0.18em] text-[var(--text-soft)]">/ key</p>
+            <div className="flex flex-wrap gap-2">
               {KEYS.map((key) => (
                 <button
                   key={key}
                   onClick={() => toggleKey(key)}
-                  className={`w-12 h-8 rounded text-xs font-mono transition ${
-                    filters.key.includes(key)
-                      ? 'bg-purple-600 text-white'
-                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                  }`}
+                  className={filterButtonClass(filters.key.includes(key))}
                 >
                   {key}
                 </button>
               ))}
             </div>
-          </div>
+          </section>
 
-          <div>
-            <label className="text-sm font-medium text-gray-700">Язык</label>
-            <div className="flex gap-2 mt-2">
+          <section className="space-y-2">
+            <p className="text-xs uppercase tracking-[0.18em] text-[var(--text-soft)]">/ language</p>
+            <div className="flex flex-wrap gap-2">
               {LANGUAGES.map((lang) => (
                 <button
                   key={lang.value}
                   onClick={() => toggleLanguage(lang.value)}
-                  className={`px-4 py-2 rounded-lg text-sm transition ${
-                    filters.language.includes(lang.value)
-                      ? 'bg-purple-600 text-white'
-                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                  }`}
+                  className={filterButtonClass(filters.language.includes(lang.value))}
                 >
                   {lang.label}
                 </button>
               ))}
             </div>
-          </div>
+          </section>
 
-          <div className="flex gap-2">
-            <button
-              onClick={() => onChange({ hits: !filters.hits, page: 1 })}
-              className={`px-3 py-1.5 rounded-full text-xs transition flex items-center gap-1 ${
-                filters.hits ? 'bg-purple-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-              }`}
-            >
-              Хиты {filters.hits && '?'}
-            </button>
-          </div>
+          <section className="space-y-2">
+            <p className="text-xs uppercase tracking-[0.18em] text-[var(--text-soft)]">/ extras</p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                onClick={() => onChange({ hits: !filters.hits, page: 1 })}
+                className={filterButtonClass(filters.hits)}
+              >
+                hits {filters.hits ? '[on]' : '[off]'}
+              </button>
+            </div>
+          </section>
 
           <button
             onClick={() =>
@@ -192,13 +188,12 @@ export default function TrackFilters({ filters, onChange }: TrackFiltersProps) {
                 page: 1,
               })
             }
-            className="text-sm text-red-600 hover:text-red-800 transition"
+            className="ascii-link text-sm uppercase tracking-[0.16em]"
           >
-            Сбросить все фильтры
+            [ reset all filters ]
           </button>
         </div>
       )}
     </div>
   );
 }
-

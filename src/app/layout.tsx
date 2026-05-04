@@ -1,12 +1,15 @@
-﻿import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
+import type { Metadata } from 'next';
+import { IBM_Plex_Mono } from 'next/font/google';
 import { cookies } from 'next/headers';
 import QueryProvider from '@/app/components/providers/QueryProvider';
 import AppShell from '@/app/components/layout/AppShell';
 import { prisma } from '@/app/lib/prisma';
 import './globals.css';
 
-const inter = Inter({ subsets: ['latin', 'cyrillic'] });
+const plexMono = IBM_Plex_Mono({
+  subsets: ['latin', 'cyrillic'],
+  weight: ['400', '500', '700'],
+});
 
 export const metadata: Metadata = {
   title: 'BOSTONCREW.RU',
@@ -43,7 +46,7 @@ export default async function RootLayout({
 
   return (
     <html lang="ru">
-      <body className={inter.className}>
+      <body className={plexMono.className}>
         <QueryProvider>
           <AppShell hasCodeAccess={hasCodeAccess} hasDonated={hasDonated}>
             {children}

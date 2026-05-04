@@ -1,11 +1,10 @@
 'use client';
 
+import { useEffect, useRef, useState } from 'react';
 import { Track } from '@/app/lib/types';
 import { usePlayUrl } from '@/app/hooks/usePlayUrl';
-import { Play, Download, Clock, Music2, Hash, Globe } from 'lucide-react';
-import { useState, useEffect, useRef } from 'react';
-import { STAGES } from '@/app/lib/constants';
 import { api } from '@/app/lib/api';
+import { STAGES } from '@/app/lib/constants';
 
 interface TrackCardProps {
   track: Track;
@@ -20,22 +19,20 @@ export default function TrackCard({ track }: TrackCardProps) {
   const progressInterval = useRef<number | null>(null);
   const audioId = track.audios?.[0]?.audio_id;
   const { data: streamUrl, isLoading: urlLoading } = usePlayUrl(audioId);
-  
-  const stageInfo = STAGES.find(s => s.value === track.stage);
-  
-  const trackDuration = track.audios?.[0]?.length 
-    ? Math.floor(track.audios[0].length / 60) + ':' + 
-      Math.floor(track.audios[0].length % 60).toString().padStart(2, '0')
-    : '—';
 
-  // Форматирование времени для прогресс-бара
+  const stageInfo = STAGES.find((stage) => stage.value === track.stage);
+  const trackDuration = track.audios?.[0]?.length
+    ? `${Math.floor(track.audios[0].length / 60)}:${Math.floor(track.audios[0].length % 60)
+        .toString()
+        .padStart(2, '0')}`
+    : '--:--';
+
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
     const secs = Math.floor(seconds % 60);
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  // Обновление прогресса
   const updateProgress = () => {
     if (audioRef.current && !isDragging) {
       setCurrentTime(audioRef.current.currentTime);
@@ -43,7 +40,6 @@ export default function TrackCard({ track }: TrackCardProps) {
     }
   };
 
-  // Обработка перемотки
   const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newTime = parseFloat(e.target.value);
     setCurrentTime(newTime);
@@ -52,17 +48,6 @@ export default function TrackCard({ track }: TrackCardProps) {
     }
   };
 
-  // Начало перетаскивания ползунка
-  const handleSeekStart = () => {
-    setIsDragging(true);
-  };
-
-  // Конец перетаскивания
-  const handleSeekEnd = () => {
-    setIsDragging(false);
-  };
-
-  // Слушаем глобальное событие о смене трека
   useEffect(() => {
     const handlePlayChange = (e: CustomEvent) => {
       if (e.detail !== track.id) {
@@ -79,64 +64,9 @@ export default function TrackCard({ track }: TrackCardProps) {
     };
 
     window.addEventListener('trackPlay', handlePlayChange as EventListener);
-    
-    return () => {
-      window.removeEventListener('trackPlay', handlePlayChange as EventListener);
-    };
+    return () => window.removeEventListener('trackPlay', handlePlayChange as EventListener);
   }, [track.id]);
 
-  const handlePlay = () => {
-    if (!streamUrl) return;
-
-    if (isPlaying) {
-      // Полная остановка и сброс
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current.currentTime = 0;
-      }
-      setCurrentTime(0);
-      setIsPlaying(false);
-      if (progressInterval.current) {
-        clearInterval(progressInterval.current);
-      }
-    } else {
-      // Сообщаем всем другим трекам, что они должны остановиться
-      window.dispatchEvent(new CustomEvent('trackPlay', { detail: track.id }));
-      
-      // Запускаем текущий с начала
-      if (audioRef.current) {
-        audioRef.current.currentTime = 0;
-        audioRef.current.play();
-      } else {
-        audioRef.current = new Audio(streamUrl);
-        audioRef.current.play();
-        
-        // Получаем длительность при загрузке метаданных
-        audioRef.current.onloadedmetadata = () => {
-          setDuration(audioRef.current?.duration || 0);
-        };
-        
-        audioRef.current.onended = () => {
-          setIsPlaying(false);
-          setCurrentTime(0);
-          if (audioRef.current) {
-            audioRef.current.currentTime = 0;
-          }
-          if (progressInterval.current) {
-            clearInterval(progressInterval.current);
-            progressInterval.current = null;
-          }
-        };
-      }
-      
-      setIsPlaying(true);
-      
-      // Запускаем интервал обновления прогресса
-    progressInterval.current = window.setInterval(updateProgress, 100);
-    }
-  };
-
-  // Очищаем ресурсы при размонтировании
   useEffect(() => {
     return () => {
       if (audioRef.current) {
@@ -149,136 +79,152 @@ export default function TrackCard({ track }: TrackCardProps) {
     };
   }, []);
 
+  const handlePlay = () => {
+    if (!streamUrl) return;
+
+    if (isPlaying) {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current.currentTime = 0;
+      }
+      setCurrentTime(0);
+      setIsPlaying(false);
+      if (progressInterval.current) {
+        clearInterval(progressInterval.current);
+      }
+      return;
+    }
+
+    window.dispatchEvent(new CustomEvent('trackPlay', { detail: track.id }));
+
+    if (audioRef.current) {
+      audioRef.current.currentTime = 0;
+      audioRef.current.play();
+    } else {
+      audioRef.current = new Audio(streamUrl);
+      audioRef.current.play();
+
+      audioRef.current.onloadedmetadata = () => {
+        setDuration(audioRef.current?.duration || 0);
+      };
+
+      audioRef.current.onended = () => {
+        setIsPlaying(false);
+        setCurrentTime(0);
+        if (audioRef.current) {
+          audioRef.current.currentTime = 0;
+        }
+        if (progressInterval.current) {
+          clearInterval(progressInterval.current);
+          progressInterval.current = null;
+        }
+      };
+    }
+
+    setIsPlaying(true);
+    progressInterval.current = window.setInterval(updateProgress, 100);
+  };
+
   const handleDownload = () => {
     if (!audioId) return;
     window.open(api.getTrackDownloadUrl(audioId), '_blank');
   };
 
   return (
-    <div className="bg-white rounded-xl border hover:shadow-lg transition p-4">
-      <div className="flex items-start justify-between">
-        <div className="flex-1">
-          <div className="flex items-center gap-2 mb-1 flex-wrap">
-            <h3 className="font-semibold text-lg">{track.title}</h3>
-            {track.hit_year && (
-              <span className="px-2 py-0.5 bg-yellow-100 text-yellow-800 rounded-full text-xs font-medium">
-                ХИТ {track.hit_year}
-              </span>
-            )}
-            {track.in_top && (
-              <span className="px-2 py-0.5 bg-red-100 text-red-800 rounded-full text-xs font-medium">
-                ТОП
-              </span>
-            )}
+    <div className="ascii-panel p-4 md:p-5">
+      <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+        <div className="min-w-0 flex-1">
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <span className="ascii-kicker">track</span>
+            {stageInfo && <span className="ascii-tag">{stageInfo.label}</span>}
+            {track.hit_year && <span className="ascii-tag">hit {track.hit_year}</span>}
+            {track.in_top && <span className="ascii-tag">top</span>}
           </div>
-          
-          <p className="text-gray-600 mb-2">{track.artist}</p>
-          
-          <div className="flex flex-wrap items-center gap-3 text-xs text-gray-500">
-            {stageInfo && (
-              <span className={`px-2 py-1 rounded-full ${stageInfo.color}`}>
-                {stageInfo.label}
-              </span>
-            )}
-            
-            <span className="flex items-center gap-1">
-              <Music2 className="w-3 h-3" />
-              {track.genre?.name || '—'}
-            </span>
-            
-            <span className="flex items-center gap-1">
-              <Hash className="w-3 h-3" />
-              {track.bpm} BPM / {track.key || '—'}
-            </span>
-            
-            <span className="flex items-center gap-1">
-              <Globe className="w-3 h-3" />
-              {track.language === 'RUS' ? 'Русский' : 'English'}
-            </span>
-            
-            <span className="flex items-center gap-1">
-              <Clock className="w-3 h-3" />
-              {trackDuration}
-            </span>
+
+          <h3 className="text-lg font-bold uppercase tracking-[0.08em] text-[var(--text-strong)] md:text-xl">
+            {track.title}
+          </h3>
+          <p className="mt-2 text-sm uppercase tracking-[0.14em] text-[var(--text-muted)]">
+            {track.artist}
+          </p>
+
+          <div className="mt-4 grid gap-2 text-xs uppercase tracking-[0.16em] text-[var(--text-soft)] md:grid-cols-2 xl:grid-cols-4">
+            <div className="border border-[var(--line-main)] bg-[var(--bg-panel-3)] px-3 py-2">
+              genre :: {track.genre?.name || '--'}
+            </div>
+            <div className="border border-[var(--line-main)] bg-[var(--bg-panel-3)] px-3 py-2">
+              bpm/key :: {track.bpm} / {track.key || '--'}
+            </div>
+            <div className="border border-[var(--line-main)] bg-[var(--bg-panel-3)] px-3 py-2">
+              lang :: {track.language === 'RUS' ? 'russian' : 'english'}
+            </div>
+            <div className="border border-[var(--line-main)] bg-[var(--bg-panel-3)] px-3 py-2">
+              time :: {trackDuration}
+            </div>
           </div>
         </div>
 
-        <div className="flex gap-2 ml-4">
+        <div className="flex flex-wrap gap-2 md:ml-6 md:flex-col">
           {streamUrl && (
             <>
               <button
                 onClick={handlePlay}
-                className={`p-2 rounded-lg transition ${
-                  isPlaying 
-                    ? 'bg-purple-600 text-white hover:bg-purple-700' 
-                    : 'bg-purple-100 text-purple-700 hover:bg-purple-200'
-                }`}
+                className={`ascii-button min-w-[132px] ${isPlaying ? 'ascii-button--solid' : 'ascii-button--ghost'}`}
                 title="Прослушать"
               >
-                <Play className="w-5 h-5" />
+                {isPlaying ? '[ stop ]' : '[ play ]'}
               </button>
-              
+
               <button
                 onClick={handleDownload}
-                className="p-2 bg-green-100 text-green-700 rounded-lg hover:bg-green-200 transition"
+                className="ascii-button ascii-button--ghost min-w-[132px]"
                 title="Скачать"
               >
-                <Download className="w-5 h-5" />
+                [ download ]
               </button>
             </>
           )}
+
           {urlLoading && (
-            <div className="p-2">
-              <div className="w-5 h-5 border-2 border-gray-300 border-t-purple-600 rounded-full animate-spin"></div>
+            <div className="border border-[var(--line-main)] px-4 py-3 text-xs uppercase tracking-[0.16em] text-[var(--text-soft)]">
+              loading stream...
             </div>
           )}
         </div>
       </div>
 
-      {/* Прогресс-бар (показываем только когда трек играет) */}
       {isPlaying && duration > 0 && (
-        <div className="mt-4 pt-3 border-t">
-          <div className="flex items-center gap-3">
-            <span className="text-xs text-gray-500 font-mono w-12">
-              {formatTime(currentTime)}
-            </span>
-            
-            <div className="flex-1 relative">
-              <input
-                type="range"
-                min="0"
-                max={duration}
-                value={currentTime}
-                onChange={handleSeek}
-                onMouseDown={handleSeekStart}
-                onMouseUp={handleSeekEnd}
-                onTouchStart={handleSeekStart}
-                onTouchEnd={handleSeekEnd}
-                className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer
-                  [&::-webkit-slider-thumb]:appearance-none
-                  [&::-webkit-slider-thumb]:w-4
-                  [&::-webkit-slider-thumb]:h-4
-                  [&::-webkit-slider-thumb]:bg-purple-600
-                  [&::-webkit-slider-thumb]:rounded-full
-                  [&::-webkit-slider-thumb]:cursor-pointer
-                  [&::-webkit-slider-thumb]:shadow-md
-                  [&::-moz-range-thumb]:w-4
-                  [&::-moz-range-thumb]:h-4
-                  [&::-moz-range-thumb]:bg-purple-600
-                  [&::-moz-range-thumb]:border-0
-                  [&::-moz-range-thumb]:rounded-full
-                  [&::-moz-range-thumb]:cursor-pointer
-                  [&::-moz-range-thumb]:shadow-md"
-                style={{
-                  background: `linear-gradient(to right, #9333ea 0%, #9333ea ${(currentTime / duration) * 100}%, #e5e7eb ${(currentTime / duration) * 100}%, #e5e7eb 100%)`
-                }}
-              />
-            </div>
-            
-            <span className="text-xs text-gray-500 font-mono w-12 text-right">
-              {formatTime(duration)}
-            </span>
+        <div className="mt-4 border-t border-[var(--line-main)] pt-4">
+          <div className="mb-2 flex items-center justify-between text-xs uppercase tracking-[0.16em] text-[var(--text-soft)]">
+            <span>{formatTime(currentTime)}</span>
+            <span>signal / progress</span>
+            <span>{formatTime(duration)}</span>
           </div>
+
+          <input
+            type="range"
+            min="0"
+            max={duration}
+            value={currentTime}
+            onChange={handleSeek}
+            onMouseDown={() => setIsDragging(true)}
+            onMouseUp={() => setIsDragging(false)}
+            onTouchStart={() => setIsDragging(true)}
+            onTouchEnd={() => setIsDragging(false)}
+            className="h-2 w-full cursor-pointer appearance-none border border-[var(--line-main)] bg-[var(--bg-panel-3)]
+              [&::-webkit-slider-thumb]:appearance-none
+              [&::-webkit-slider-thumb]:h-3
+              [&::-webkit-slider-thumb]:w-3
+              [&::-webkit-slider-thumb]:border-0
+              [&::-webkit-slider-thumb]:bg-[var(--accent)]
+              [&::-moz-range-thumb]:h-3
+              [&::-moz-range-thumb]:w-3
+              [&::-moz-range-thumb]:border-0
+              [&::-moz-range-thumb]:bg-[var(--accent)]"
+            style={{
+              background: `linear-gradient(to right, var(--accent) 0%, var(--accent) ${(currentTime / duration) * 100}%, #181818 ${(currentTime / duration) * 100}%, #181818 100%)`,
+            }}
+          />
         </div>
       )}
     </div>
