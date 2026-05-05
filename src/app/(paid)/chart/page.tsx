@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Calendar, Download, Minus, TrendingDown, TrendingUp } from 'lucide-react';
+import { Calendar, Download, Minus, TrendingDown, TrendingUp, Waves } from 'lucide-react';
 import TrackCard from '@/app/components/tracks/TrackCard';
 import Loader from '@/app/components/ui/Loader';
 import { useChart } from '@/app/hooks/useChart';
@@ -19,15 +19,15 @@ export default function ChartPage() {
     return (
       <PremiumNotice
         title="Чарты доступны по подписке"
-        description="Этот раздел показывает отборные чарты и скачивание подборками. В бесплатном режиме оставили открытым только основной каталог треков."
+        description="В этом разделе лежат отобранные рейтинги и подборки для скачивания. В бесплатном режиме открыт основной каталог треков."
       />
     );
   }
 
   const getPositionChange = (change: number) => {
-    if (change > 0) return <TrendingUp className="w-4 h-4 text-green-500" />;
-    if (change < 0) return <TrendingDown className="w-4 h-4 text-red-500" />;
-    return <Minus className="w-4 h-4 text-gray-400" />;
+    if (change > 0) return <TrendingUp className="h-4 w-4 text-green-500" />;
+    if (change < 0) return <TrendingDown className="h-4 w-4 text-red-500" />;
+    return <Minus className="h-4 w-4 text-[var(--text-soft)]" />;
   };
 
   const handleDownloadAll = async () => {
@@ -42,8 +42,6 @@ export default function ChartPage() {
         window.open(api.getTrackDownloadUrl(audioId), '_blank');
         await new Promise((resolve) => setTimeout(resolve, 500));
       }
-    } catch (downloadError) {
-      console.error('Download error:', downloadError);
     } finally {
       setDownloading(false);
     }
@@ -52,53 +50,73 @@ export default function ChartPage() {
   if (isLoading) return <Loader />;
 
   if (error) {
-    return <div className="py-12 text-center text-red-600">Ошибка загрузки чарта</div>;
+    return <div className="empty-state text-[var(--danger)]">Ошибка загрузки чарта.</div>;
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="flex items-center gap-2 text-2xl font-bold">
-          <Calendar className="h-6 w-6" />
-          Топ 100 за {period === 'month' ? 'месяц' : 'неделю'}
-        </h1>
+    <div className="space-y-7">
+      <section className="hero-panel p-6 md:p-8">
+        <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
+          <div>
+            <p className="section-kicker">top selection</p>
+            <h1 className="mt-3 text-4xl font-semibold tracking-[-0.04em] text-white md:text-5xl">
+              Топ 100 за {period === 'month' ? 'месяц' : 'неделю'}
+            </h1>
+            <p className="mt-4 text-sm leading-7 text-[var(--text-muted)] md:text-base">
+              Быстрый способ увидеть, что реально двигает площадки и что чаще всего заходит в подборки.
+            </p>
 
-        <div className="flex gap-2">
-          <button
-            onClick={() => setPeriod('month')}
-            className={`rounded-lg px-4 py-2 text-sm font-medium transition ${
-              period === 'month'
-                ? 'bg-purple-600 text-white'
-                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-            }`}
-          >
-            Месяц
-          </button>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <button
+                onClick={() => setPeriod('month')}
+                className={period === 'month' ? 'primary-button' : 'secondary-button'}
+              >
+                <Calendar className="h-4 w-4" />
+                Месяц
+              </button>
+              <button
+                onClick={() => setPeriod('week')}
+                className={period === 'week' ? 'primary-button' : 'secondary-button'}
+              >
+                <Waves className="h-4 w-4" />
+                Неделя
+              </button>
+            </div>
+          </div>
 
-          {chartItems && chartItems.length > 0 && (
-            <button
-              onClick={handleDownloadAll}
-              disabled={downloading}
-              className="flex items-center gap-2 rounded-lg bg-green-600 px-4 py-2 text-white transition hover:bg-green-700 disabled:opacity-50"
-            >
-              <Download className="h-4 w-4" />
-              {downloading ? 'Загрузка...' : 'Скачать все'}
-            </button>
-          )}
+          <div className="stat-card">
+            <p className="text-xs uppercase tracking-[0.2em] text-[var(--text-soft)]">bulk actions</p>
+            <h2 className="mt-4 text-2xl font-semibold text-white">Скачать весь чарт одним проходом</h2>
+            <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">
+              Кнопка пройдёт по трекам сверху вниз и откроет скачивание по очереди.
+            </p>
+
+            {chartItems && chartItems.length > 0 && (
+              <button
+                onClick={handleDownloadAll}
+                disabled={downloading}
+                className="primary-button mt-5"
+              >
+                <Download className="h-4 w-4" />
+                {downloading ? 'Подготавливаем...' : 'Скачать всё'}
+              </button>
+            )}
+          </div>
         </div>
-      </div>
+      </section>
 
-      <div className="space-y-3">
+      <div className="space-y-4">
         {chartItems?.map((item) => (
-          <div key={item.id} className="relative">
-            <div className="absolute left-0 top-1/2 w-12 -translate-y-1/2 text-center">
-              <div className="text-lg font-bold text-gray-400">#{item.position}</div>
-              <div className="flex justify-center">{getPositionChange(item.position_changed)}</div>
+          <div key={item.id} className="grid gap-3 xl:grid-cols-[88px_minmax(0,1fr)] xl:items-center">
+            <div className="panel-card flex items-center justify-between px-5 py-4 xl:flex-col xl:justify-center">
+              <div className="text-2xl font-semibold text-white">#{item.position}</div>
+              <div className="flex items-center gap-2 text-sm text-[var(--text-soft)]">
+                {getPositionChange(item.position_changed)}
+                <span>{item.position_changed === 0 ? 'без изменений' : Math.abs(item.position_changed)}</span>
+              </div>
             </div>
 
-            <div className="pl-16">
-              <TrackCard track={item.track} />
-            </div>
+            <TrackCard track={item.track} />
           </div>
         ))}
       </div>

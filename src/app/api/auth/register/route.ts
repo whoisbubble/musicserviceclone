@@ -27,6 +27,11 @@ export async function POST(request: NextRequest) {
     data: {
       email,
       passwordHash,
+      collection: {
+        create: {
+          title: `Коллекция ${email.split('@')[0]}`,
+        },
+      },
     },
   });
 

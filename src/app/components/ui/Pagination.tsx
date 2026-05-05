@@ -26,18 +26,18 @@ export default function Pagination({ currentPage, totalPages, onPageChange }: Pa
   const pages = getPages();
 
   return (
-    <div className="mt-8 flex flex-wrap items-center justify-center gap-2">
+    <div className="panel-card mt-2 flex flex-wrap items-center justify-center gap-2 p-4">
       <button
         onClick={() => onPageChange(currentPage - 1)}
         disabled={currentPage === 1}
-        className="ascii-button ascii-button--ghost"
+        className="secondary-button px-4 py-3"
       >
-        [ prev ]
+        Назад
       </button>
 
       {pages[0] > 1 && (
         <>
-          <button onClick={() => onPageChange(1)} className="ascii-button ascii-button--ghost">
+          <button onClick={() => onPageChange(1)} className="secondary-button px-4 py-3">
             1
           </button>
           {pages[0] > 2 && <span className="px-2 text-sm text-[var(--text-soft)]">...</span>}
@@ -48,7 +48,7 @@ export default function Pagination({ currentPage, totalPages, onPageChange }: Pa
         <button
           key={page}
           onClick={() => onPageChange(page)}
-          className={`ascii-button ${currentPage === page ? 'ascii-button--solid' : 'ascii-button--ghost'}`}
+          className={currentPage === page ? 'primary-button px-4 py-3' : 'secondary-button px-4 py-3'}
         >
           {page}
         </button>
@@ -59,7 +59,7 @@ export default function Pagination({ currentPage, totalPages, onPageChange }: Pa
           {pages[pages.length - 1] < totalPages - 1 && (
             <span className="px-2 text-sm text-[var(--text-soft)]">...</span>
           )}
-          <button onClick={() => onPageChange(totalPages)} className="ascii-button ascii-button--ghost">
+          <button onClick={() => onPageChange(totalPages)} className="secondary-button px-4 py-3">
             {totalPages}
           </button>
         </>
@@ -68,9 +68,9 @@ export default function Pagination({ currentPage, totalPages, onPageChange }: Pa
       <button
         onClick={() => onPageChange(currentPage + 1)}
         disabled={currentPage === totalPages}
-        className="ascii-button ascii-button--ghost"
+        className="secondary-button px-4 py-3"
       >
-        [ next ]
+        Вперёд
       </button>
     </div>
   );

@@ -2,38 +2,37 @@ import Link from 'next/link';
 
 export default function Footer() {
   return (
-    <footer className="mt-16 border-t border-slate-700 bg-slate-950/70">
-      <div className="mx-auto max-w-7xl px-4 py-8 md:px-6">
-        <div className="panel-card grid gap-6 p-6 md:grid-cols-[1.4fr_1fr_auto]">
+    <footer className="border-t border-white/6 px-4 pb-8 pt-4 md:px-6 xl:px-8">
+      <div className="mx-auto w-full max-w-7xl">
+        <div className="panel-card grid gap-6 p-6 lg:grid-cols-[1.3fr_1fr_auto] lg:items-end">
           <div>
-            <p className="section-kicker">BostonCrew</p>
-            <p className="mt-3 text-lg font-medium text-white">
-              Бесплатно можно искать и смотреть каталог, подписка открывает скачивание и все закрытые разделы.
-            </p>
-            <p className="mt-3 text-sm leading-6 text-slate-300">
-              Логика больше не завязана на общий код доступа. У каждого может быть свой аккаунт и
-              своя подписка.
+            <p className="section-kicker">bostoncrew platform</p>
+            <h2 className="mt-3 text-2xl font-semibold text-white">
+              Каталог, подборки и личная коллекция без лишнего шума
+            </h2>
+            <p className="mt-3 max-w-2xl text-sm leading-7 text-[var(--text-muted)]">
+              Бесплатно остаются каталог и предпрослушка, а подписка открывает полные версии, скачивание и закрытые разделы.
             </p>
           </div>
 
-          <div className="space-y-3 text-sm text-slate-300">
-            <Link href="/account" className="block hover:text-white">
+          <div className="grid gap-2 text-sm text-[var(--text-muted)]">
+            <Link href="/collection" className="footer-link">
+              Моя коллекция
+            </Link>
+            <Link href="/account" className="footer-link">
               Личный кабинет
             </Link>
-            <Link href="/pay" className="block hover:text-white">
-              Оформить подписку
-            </Link>
-            <Link href="/privacy" className="block hover:text-white">
+            <Link href="/privacy" className="footer-link">
               Политика конфиденциальности
             </Link>
-            <Link href="/terms" className="block hover:text-white">
+            <Link href="/terms" className="footer-link">
               Пользовательское соглашение
             </Link>
           </div>
 
-          <div className="flex items-start md:justify-end">
+          <div className="flex items-start lg:justify-end">
             <Link href="/pay" className="primary-button">
-              Оплатить 300 ₽
+              Открыть полный доступ
             </Link>
           </div>
         </div>

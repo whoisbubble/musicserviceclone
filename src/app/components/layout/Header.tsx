@@ -3,14 +3,15 @@
 import Link from 'next/link';
 import { signOut } from 'next-auth/react';
 import { usePathname } from 'next/navigation';
+import { Disc3, Heart, LogIn, LogOut, Music2, Sparkles, UserRound, Waves } from 'lucide-react';
 import { useAccessState } from '@/app/components/providers/AccessProvider';
 
 const navItems = [
-  { href: '/tracks', label: 'Треки' },
-  { href: '/chart', label: 'Чарт' },
-  { href: '/playlists', label: 'Плейлисты' },
-  { href: '/events', label: 'Архивы' },
-  { href: '/account', label: 'Кабинет' },
+  { href: '/tracks', label: 'Треки', icon: Music2 },
+  { href: '/chart', label: 'Чарты', icon: Waves },
+  { href: '/playlists', label: 'Плейлисты', icon: Disc3 },
+  { href: '/collection', label: 'Коллекция', icon: Heart },
+  { href: '/account', label: 'Кабинет', icon: UserRound },
 ];
 
 export default function Header() {
@@ -18,72 +19,53 @@ export default function Header() {
   const access = useAccessState();
 
   return (
-    <header className="sticky top-0 z-50 border-b border-slate-700 bg-slate-950/80 backdrop-blur-xl">
-      <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-4 md:px-6">
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div>
-            <Link href="/tracks" className="text-xl font-semibold tracking-tight text-white md:text-2xl">
-              BOSTONCREW.RU
-            </Link>
-            <p className="mt-1 text-sm text-slate-400">
-              Музыкальная база для своих: бесплатно можно смотреть, подписка открывает весь функционал.
-            </p>
-          </div>
-
-          <div className="panel-card flex flex-wrap items-center gap-3 px-4 py-3">
-            <div>
-              <p className="text-xs uppercase tracking-[0.16em] text-slate-500">Статус</p>
-              <p className="text-sm font-medium text-white">
-                {access.hasAccess
-                  ? 'Подписка активна'
-                  : access.isAuthenticated
-                    ? 'Бесплатный режим'
-                    : 'Гость'}
-              </p>
+    <header className="sticky top-0 z-40 border-b border-white/6 bg-[rgba(4,7,13,0.82)] backdrop-blur-2xl xl:hidden">
+      <div className="mx-auto w-full max-w-7xl px-4 py-4 md:px-6">
+        <div className="flex items-center justify-between gap-4">
+          <Link href="/tracks" className="brand-lockup">
+            <div className="brand-lockup__mark">
+              <Sparkles className="h-5 w-5" />
             </div>
-
-            <div className="hidden h-10 w-px bg-slate-700 md:block" />
-
-            <div className="min-w-[180px]">
-              <p className="text-xs uppercase tracking-[0.16em] text-slate-500">Аккаунт</p>
-              <p className="truncate text-sm text-slate-200">
-                {access.email ?? 'Войдите, чтобы включить подписку'}
-              </p>
+            <div className="min-w-0">
+              <div className="brand-lockup__eyebrow">music archive</div>
+              <div className="truncate text-base font-semibold text-white">BOSTONCREW.RU</div>
             </div>
+          </Link>
 
-            {access.isAuthenticated ? (
-              <button
-                onClick={() => signOut({ callbackUrl: '/tracks' })}
-                className="secondary-button"
-              >
-                Выйти
-              </button>
-            ) : (
-              <Link href="/login" className="secondary-button">
-                Войти
-              </Link>
-            )}
-
-            <Link href="/pay" className="primary-button">
-              Подписка 300 ₽
+          {access.isAuthenticated ? (
+            <button
+              type="button"
+              onClick={() => signOut({ callbackUrl: '/tracks' })}
+              className="secondary-button px-4 py-3"
+            >
+              <LogOut className="h-4 w-4" />
+              Выйти
+            </button>
+          ) : (
+            <Link href="/login" className="secondary-button px-4 py-3">
+              <LogIn className="h-4 w-4" />
+              Войти
             </Link>
-          </div>
+          )}
         </div>
 
-        <nav className="flex flex-wrap gap-2">
+        <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
           {navItems.map((item) => {
-            const isActive = pathname === item.href;
+            const Icon = item.icon;
+            const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
+
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={isActive ? 'primary-button' : 'secondary-button'}
+                className={`mobile-nav-chip ${isActive ? 'mobile-nav-chip--active' : ''}`}
               >
-                {item.label}
+                <Icon className="h-4 w-4 shrink-0" />
+                <span>{item.label}</span>
               </Link>
             );
           })}
-        </nav>
+        </div>
       </div>
     </header>
   );

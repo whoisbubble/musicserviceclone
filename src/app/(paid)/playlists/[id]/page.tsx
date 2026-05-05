@@ -1,22 +1,16 @@
-﻿'use client';
+'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import {
-  ArrowLeft,
-  Download,
-  Archive,
-  RefreshCw,
-  FileQuestion,
-} from 'lucide-react';
+import { ArrowLeft, Download, FileQuestion } from 'lucide-react';
 import TrackCard from '@/app/components/tracks/TrackCard';
 import Loader from '@/app/components/ui/Loader';
 import PremiumNotice from '@/app/components/ui/PremiumNotice';
+import { useAccessState } from '@/app/components/providers/AccessProvider';
 import { api } from '@/app/lib/api';
 import { generateArchiveUrl } from '@/app/lib/slugify';
-import { Track } from '@/app/lib/types';
-import { useAccessState } from '@/app/components/providers/AccessProvider';
+import type { Track } from '@/app/lib/types';
 
 interface PlaylistDetail {
   id: number;
@@ -27,12 +21,6 @@ interface PlaylistDetail {
   count: number;
 }
 
-interface ArchiveResponse {
-  archive_link?: string;
-  error?: string;
-  status?: string;
-}
-
 export default function PlaylistDetailPage() {
   const access = useAccessState();
   const params = useParams();
@@ -41,17 +29,9 @@ export default function PlaylistDetailPage() {
   const [playlist, setPlaylist] = useState<PlaylistDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [downloading, setDownloading] = useState(false);
-  const [checkingArchive, setCheckingArchive] = useState(false);
-  const [archiveLink, setArchiveLink] = useState<string | null>(null);
-  const [checkAttempts, setCheckAttempts] = useState(0);
-  const [autoChecking, setAutoChecking] = useState(false);
-  const [archiveError, setArchiveError] = useState<string | null>(null);
   const [legacyMessage, setLegacyMessage] = useState<string | null>(null);
 
-  const stopAutoCheckRef = useRef(false);
-
-  const SAMPLE_LIMIT = playlist?.count ?? 0;
-  const sampleTracks = playlist?.tracks?.slice(0, SAMPLE_LIMIT) ?? [];
+  const sampleTracks = playlist?.tracks ?? [];
 
   useEffect(() => {
     const fetchPlaylist = async () => {
@@ -63,9 +43,7 @@ export default function PlaylistDetailPage() {
         const loadedTracks = Array.isArray(data.tracks) ? data.tracks.length : 0;
 
         if (data?.count && loadedTracks < data.count) {
-          const fullResponse = await fetch(
-            `/api/playlists/full?id=${playlistId}&limit=${data.count}`
-          );
+          const fullResponse = await fetch(`/api/playlists/full?id=${playlistId}&limit=${data.count}`);
 
           if (fullResponse.ok) {
             const fullData = (await fullResponse.json()) as PlaylistDetail;
@@ -85,118 +63,15 @@ export default function PlaylistDetailPage() {
     };
 
     if (playlistId) {
-      fetchPlaylist();
+      void fetchPlaylist();
     }
   }, [playlistId]);
-
-  const checkArchive = async (): Promise<ArchiveResponse> => {
-    setArchiveError(null);
-
-    try {
-      const response = await fetch(
-        `/api/proxy?path=playlists/${playlistId}/check_archive`
-      );
-
-      if (!response.ok) {
-        if (response.status === 401) {
-          return { error: 'Нет токена авторизации. Добавьте MUZVIZOR_TOKEN в .env.' };
-        }
-
-        return {
-          error: `Ошибка API: ${response.status}. Попробуйте повторить через несколько секунд.`,
-        };
-      }
-
-      return (await response.json()) as ArchiveResponse;
-    } catch (error) {
-      console.error('Ошибка проверки архива:', error);
-      return { error: 'Не удалось проверить архив' };
-    }
-  };
-
-  const handleApiCheck = async () => {
-    if (!playlist) return;
-
-    setCheckingArchive(true);
-    setCheckAttempts(1);
-    setArchiveError(null);
-    setArchiveLink(null);
-    setLegacyMessage(null);
-
-    const result = await checkArchive();
-
-    if (result.archive_link) {
-      setArchiveLink(result.archive_link);
-      window.open(result.archive_link, '_blank');
-    } else if (result.error) {
-      setArchiveError(result.error);
-    } else {
-      setArchiveError('Архив не найден через API');
-    }
-
-    setCheckingArchive(false);
-  };
-
-  const startAutoCheck = async (
-    maxAttempts: number = 10,
-    intervalMs: number = 2000
-  ) => {
-    if (!playlist) return;
-
-    stopAutoCheckRef.current = false;
-    setCheckingArchive(true);
-    setAutoChecking(true);
-    setArchiveLink(null);
-    setArchiveError(null);
-    setLegacyMessage(null);
-
-    let attempts = 0;
-    let found = false;
-
-    while (attempts < maxAttempts && !found && !stopAutoCheckRef.current) {
-      attempts += 1;
-      setCheckAttempts(attempts);
-
-      const result = await checkArchive();
-
-      if (result.archive_link) {
-        setArchiveLink(result.archive_link);
-        found = true;
-        window.open(result.archive_link, '_blank');
-        break;
-      }
-
-      if (result.error && result.error.includes('токена')) {
-        setArchiveError(result.error);
-        break;
-      }
-
-      if (attempts < maxAttempts) {
-        await new Promise((resolve) => setTimeout(resolve, intervalMs));
-      }
-    }
-
-    setCheckingArchive(false);
-    setAutoChecking(false);
-
-    if (!found && !archiveError && !stopAutoCheckRef.current) {
-      setArchiveError(
-        `Архив не найден после ${maxAttempts} попыток. Попробуйте увеличить количество попыток.`
-      );
-    }
-  };
-
-  const stopAutoCheck = () => {
-    stopAutoCheckRef.current = true;
-    setAutoChecking(false);
-    setCheckingArchive(false);
-  };
 
   const handleLegacyMethod = () => {
     if (!playlist) return;
 
     const archiveUrl = generateArchiveUrl(playlist.id, playlist.title);
-    setLegacyMessage(`Пробуем открыть: ${archiveUrl}`);
+    setLegacyMessage(`Пробуем открыть архив по адресу: ${archiveUrl}`);
     window.open(archiveUrl, '_blank');
   };
 
@@ -207,13 +82,10 @@ export default function PlaylistDetailPage() {
     try {
       for (const track of sampleTracks) {
         const audioId = track.audios?.[0]?.audio_id;
-        if (audioId) {
-          const url = await api.getTrackDownloadUrl(audioId);
-          if (url) {
-            window.open(url, '_blank');
-            await new Promise((resolve) => setTimeout(resolve, 300));
-          }
-        }
+        if (!audioId) continue;
+
+        window.open(api.getTrackDownloadUrl(audioId), '_blank');
+        await new Promise((resolve) => setTimeout(resolve, 300));
       }
     } finally {
       setDownloading(false);
@@ -233,39 +105,34 @@ export default function PlaylistDetailPage() {
 
   if (!playlist) {
     return (
-      <div className="py-12 text-center">
-        <p className="text-gray-500">Плейлист не найден</p>
-        <Link href="/playlists" className="mt-4 inline-block text-purple-600 hover:underline">
-          ← Вернуться к плейлистам
-        </Link>
+      <div className="empty-state">
+        Плейлист не найден. <Link href="/playlists" className="ascii-link">Вернуться к плейлистам</Link>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <Link href="/playlists" className="flex items-center gap-2 text-gray-600 hover:text-gray-900">
-          <ArrowLeft className="h-5 w-5" />
-          Назад
+    <div className="space-y-7">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link href="/playlists" className="secondary-button">
+          <ArrowLeft className="h-4 w-4" />
+          Назад к плейлистам
         </Link>
 
         <div className="flex flex-wrap justify-end gap-2">
           <button
             onClick={handleDownloadAll}
             disabled={downloading || !sampleTracks.length}
-            className="flex items-center gap-2 rounded-lg bg-green-600 px-4 py-2 text-white transition hover:bg-green-700 disabled:opacity-50"
+            className="primary-button"
             title="Скачать треки"
           >
             <Download className="h-4 w-4" />
-            {downloading
-              ? 'Скачивание...'
-              : `Треки (${sampleTracks.length} из ${playlist.count})`}
+            {downloading ? 'Скачивание...' : `Треки (${sampleTracks.length})`}
           </button>
 
           <button
             onClick={handleLegacyMethod}
-            className="flex items-center gap-2 rounded-lg bg-gray-600 px-4 py-2 text-white transition hover:bg-gray-700"
+            className="secondary-button"
             title="Старый метод генерации ссылки"
           >
             <FileQuestion className="h-4 w-4" />
@@ -274,56 +141,52 @@ export default function PlaylistDetailPage() {
         </div>
       </div>
 
-      {archiveLink && (
-        <div className="rounded border border-green-400 bg-green-100 px-4 py-3 text-green-700">
-          <p className="font-bold">Архив найден через API</p>
-          <p>Скачивание начато. Если не открылось автоматически:</p>
-          <a href={archiveLink} target="_blank" className="break-all text-sm underline" rel="noreferrer">
-            {archiveLink}
-          </a>
-        </div>
-      )}
-
-      {archiveError && (
-        <div className="rounded border border-red-400 bg-red-100 px-4 py-3 text-red-700">
-          <p className="font-bold">Ошибка API</p>
-          <p>{archiveError}</p>
-        </div>
-      )}
-
       {legacyMessage && (
-        <div className="rounded border border-yellow-400 bg-yellow-100 px-4 py-3 text-yellow-700">
-          <p className="font-bold">Архивный метод</p>
-          <p className="break-all text-sm">{legacyMessage}</p>
+        <div className="panel-card p-4 text-sm text-[var(--text-muted)]">
+          <p className="font-semibold text-white">Архивный метод</p>
+          <p className="mt-2 break-all">{legacyMessage}</p>
         </div>
       )}
 
-      {autoChecking && !archiveError && (
-        <div className="flex items-center gap-2 rounded border border-blue-400 bg-blue-100 px-4 py-3 text-blue-700">
-          <RefreshCw className="h-4 w-4 animate-spin" />
-          <span>Автоматический поиск... Попытка {checkAttempts}/10</span>
+      <section className="hero-panel p-6 md:p-8">
+        <div className="grid gap-6 xl:grid-cols-[1.05fr_0.95fr]">
+          <div>
+            <p className="section-kicker">playlist detail</p>
+            <h1 className="mt-3 text-4xl font-semibold tracking-[-0.04em] text-white md:text-5xl">
+              {playlist.title}
+            </h1>
+            {playlist.description && (
+              <p className="mt-4 max-w-3xl text-sm leading-7 text-[var(--text-muted)] md:text-base">
+                {playlist.description}
+              </p>
+            )}
+            <div className="mt-6 flex flex-wrap gap-3 text-xs uppercase tracking-[0.18em] text-[var(--text-soft)]">
+              <span className="rounded-full border border-white/10 bg-black/15 px-3 py-2">
+                всего треков: {playlist.count}
+              </span>
+              <span className="rounded-full border border-white/10 bg-black/15 px-3 py-2">
+                загружено в список: {sampleTracks.length}
+              </span>
+            </div>
+          </div>
+
+          {playlist.thumbnail && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={playlist.thumbnail}
+              alt={playlist.title}
+              className="w-full rounded-[1.8rem] border border-white/10 object-cover"
+            />
+          )}
         </div>
-      )}
+      </section>
 
-      <div className="rounded-xl border bg-white p-6">
-        <h1 className="mb-2 text-2xl font-bold">{playlist.title}</h1>
-        {playlist.description && <p className="mb-4 text-gray-600">{playlist.description}</p>}
-
-        {playlist.thumbnail && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={playlist.thumbnail} alt={playlist.title} className="w-full max-w-md rounded-lg" />
-        )}
-
-        <p className="mt-2 text-sm text-gray-500">Всего треков в плейлисте: {playlist.count}</p>
-        <p className="mt-1 text-sm text-gray-500">Загружено в список: {sampleTracks.length}</p>
-      </div>
-
-      <div className="space-y-4">
-        <h2 className="text-xl font-semibold">Образцы треков</h2>
+      <section className="space-y-4">
+        <h2 className="text-2xl font-semibold text-white">Треки из подборки</h2>
         {sampleTracks.map((track) => (
           <TrackCard key={track.id} track={track} />
         ))}
-      </div>
+      </section>
     </div>
   );
 }

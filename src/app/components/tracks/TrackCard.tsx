@@ -1,11 +1,13 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Track } from '@/app/lib/types';
+import { Clock3, Download, Music2, Pause, Play, Waves } from 'lucide-react';
+import CollectionToggleButton from '@/app/components/collection/CollectionToggleButton';
+import { useAccessState } from '@/app/components/providers/AccessProvider';
 import { usePlayUrl } from '@/app/hooks/usePlayUrl';
 import { api } from '@/app/lib/api';
 import { STAGES } from '@/app/lib/constants';
-import { useAccessState } from '@/app/components/providers/AccessProvider';
+import type { Track } from '@/app/lib/types';
 
 interface TrackCardProps {
   track: Track;
@@ -29,10 +31,24 @@ export default function TrackCard({ track }: TrackCardProps) {
         .padStart(2, '0')}`
     : '--:--';
 
+  const metaItems = [
+    { label: 'жанр', value: track.genre?.name || '—' },
+    { label: 'bpm / key', value: `${track.bpm || '—'} / ${track.key || '—'}` },
+    { label: 'язык', value: track.language === 'RUS' ? 'русский' : 'english' },
+    { label: 'длина', value: trackDuration },
+  ];
+
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
     const secs = Math.floor(seconds % 60);
     return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  const clearProgressTimer = () => {
+    if (progressInterval.current) {
+      clearInterval(progressInterval.current);
+      progressInterval.current = null;
+    }
   };
 
   const updateProgress = () => {
@@ -42,26 +58,27 @@ export default function TrackCard({ track }: TrackCardProps) {
     }
   };
 
-  const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newTime = parseFloat(e.target.value);
+  const handleSeek = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const newTime = parseFloat(event.target.value);
     setCurrentTime(newTime);
+
     if (audioRef.current) {
       audioRef.current.currentTime = newTime;
     }
   };
 
   useEffect(() => {
-    const handlePlayChange = (e: CustomEvent) => {
-      if (e.detail !== track.id) {
+    const handlePlayChange = (event: CustomEvent) => {
+      if (event.detail !== track.id) {
         setIsPlaying(false);
         setCurrentTime(0);
+
         if (audioRef.current) {
           audioRef.current.pause();
           audioRef.current.currentTime = 0;
         }
-        if (progressInterval.current) {
-          clearInterval(progressInterval.current);
-        }
+
+        clearProgressTimer();
       }
     };
 
@@ -75,13 +92,12 @@ export default function TrackCard({ track }: TrackCardProps) {
         audioRef.current.pause();
         audioRef.current = null;
       }
-      if (progressInterval.current) {
-        clearInterval(progressInterval.current);
-      }
+
+      clearProgressTimer();
     };
   }, []);
 
-  const handlePlay = () => {
+  const handlePlay = async () => {
     if (!streamUrl) return;
 
     if (isPlaying) {
@@ -89,11 +105,10 @@ export default function TrackCard({ track }: TrackCardProps) {
         audioRef.current.pause();
         audioRef.current.currentTime = 0;
       }
+
       setCurrentTime(0);
       setIsPlaying(false);
-      if (progressInterval.current) {
-        clearInterval(progressInterval.current);
-      }
+      clearProgressTimer();
       return;
     }
 
@@ -101,30 +116,31 @@ export default function TrackCard({ track }: TrackCardProps) {
 
     if (audioRef.current) {
       audioRef.current.currentTime = 0;
-      audioRef.current.play();
+      await audioRef.current.play();
     } else {
-      audioRef.current = new Audio(streamUrl);
-      audioRef.current.play();
+      const nextAudio = new Audio(streamUrl);
+      audioRef.current = nextAudio;
 
-      audioRef.current.onloadedmetadata = () => {
-        setDuration(audioRef.current?.duration || 0);
+      nextAudio.onloadedmetadata = () => {
+        setDuration(nextAudio.duration || 0);
       };
 
-      audioRef.current.onended = () => {
+      nextAudio.onended = () => {
         setIsPlaying(false);
         setCurrentTime(0);
+
         if (audioRef.current) {
           audioRef.current.currentTime = 0;
         }
-        if (progressInterval.current) {
-          clearInterval(progressInterval.current);
-          progressInterval.current = null;
-        }
+
+        clearProgressTimer();
       };
+
+      await nextAudio.play();
     }
 
     setIsPlaying(true);
-    progressInterval.current = window.setInterval(updateProgress, 100);
+    progressInterval.current = window.setInterval(updateProgress, 120);
   };
 
   const handleDownload = () => {
@@ -133,79 +149,99 @@ export default function TrackCard({ track }: TrackCardProps) {
   };
 
   return (
-    <div className="ascii-panel p-4 md:p-5">
-      <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+    <article className="panel-card overflow-hidden p-5 md:p-6">
+      <div className="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
         <div className="min-w-0 flex-1">
-          <div className="mb-3 flex flex-wrap items-center gap-2">
-            <span className="ascii-kicker">track</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="ascii-tag">track</span>
             {stageInfo && <span className="ascii-tag">{stageInfo.label}</span>}
             {track.hit_year && <span className="ascii-tag">hit {track.hit_year}</span>}
-            {track.in_top && <span className="ascii-tag">top</span>}
+            {track.in_top && <span className="ascii-tag">top pick</span>}
           </div>
 
-          <h3 className="text-lg font-bold uppercase tracking-[0.08em] text-[var(--text-strong)] md:text-xl">
-            {track.title}
-          </h3>
-          <p className="mt-2 text-sm uppercase tracking-[0.14em] text-[var(--text-muted)]">
-            {track.artist}
-          </p>
+          <div className="mt-5 flex flex-wrap items-start gap-4">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-3xl border border-white/10 bg-white/8 text-[var(--accent-strong)]">
+              {isPlaying ? <Waves className="h-6 w-6" /> : <Music2 className="h-6 w-6" />}
+            </div>
 
-          <div className="mt-4 grid gap-2 text-xs uppercase tracking-[0.16em] text-[var(--text-soft)] md:grid-cols-2 xl:grid-cols-4">
-            <div className="border border-[var(--line-main)] bg-[var(--bg-panel-3)] px-3 py-2">
-              genre :: {track.genre?.name || '--'}
+            <div className="min-w-0 flex-1">
+              <h3 className="safe-text text-2xl font-semibold tracking-[-0.03em] text-white md:text-3xl">
+                {track.title}
+              </h3>
+              <p className="safe-text mt-2 text-sm uppercase tracking-[0.22em] text-[var(--text-soft)]">
+                {track.artist}
+              </p>
             </div>
-            <div className="border border-[var(--line-main)] bg-[var(--bg-panel-3)] px-3 py-2">
-              bpm/key :: {track.bpm} / {track.key || '--'}
-            </div>
-            <div className="border border-[var(--line-main)] bg-[var(--bg-panel-3)] px-3 py-2">
-              lang :: {track.language === 'RUS' ? 'russian' : 'english'}
-            </div>
-            <div className="border border-[var(--line-main)] bg-[var(--bg-panel-3)] px-3 py-2">
-              time :: {trackDuration}
-            </div>
+          </div>
+
+          <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {metaItems.map((item) => (
+              <div key={item.label} className="rounded-2xl border border-white/8 bg-black/15 px-4 py-3">
+                <p className="text-[11px] uppercase tracking-[0.18em] text-[var(--text-soft)]">
+                  {item.label}
+                </p>
+                <p className="mt-2 text-sm font-medium text-white">{item.value}</p>
+              </div>
+            ))}
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2 md:ml-6 md:flex-col">
-          {streamUrl && (
-            <>
-              <button
-                onClick={handlePlay}
-                className={`ascii-button min-w-[132px] ${isPlaying ? 'ascii-button--solid' : 'ascii-button--ghost'}`}
-                title={access.hasAccess ? 'Прослушать полностью' : 'Предпрослушка'}
-              >
-                {isPlaying ? 'Стоп' : access.hasAccess ? 'Слушать' : 'Предпрослушка'}
-              </button>
+        <div className="xl:w-[260px] xl:shrink-0">
+          <div className="rounded-[1.6rem] border border-white/8 bg-black/15 p-4">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs uppercase tracking-[0.18em] text-[var(--text-soft)]">режим</p>
+                <p className="mt-2 text-sm font-medium text-white">
+                  {access.hasAccess ? 'Полная версия' : 'Предпрослушка'}
+                </p>
+              </div>
+
+              <div className="rounded-full border border-white/10 px-3 py-1 text-xs uppercase tracking-[0.18em] text-[var(--accent-strong)]">
+                <Clock3 className="mr-1 inline h-3.5 w-3.5" />
+                {trackDuration}
+              </div>
+            </div>
+
+            <div className="mt-4 grid gap-3">
+              {streamUrl ? (
+                <button
+                  onClick={() => {
+                    void handlePlay();
+                  }}
+                  className={isPlaying ? 'primary-button w-full justify-center' : 'secondary-button w-full justify-center'}
+                  title={access.hasAccess ? 'Слушать полностью' : 'Предпрослушка'}
+                >
+                  {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+                  {isPlaying ? 'Стоп' : access.hasAccess ? 'Слушать' : 'Предпрослушка'}
+                </button>
+              ) : (
+                <div className="rounded-2xl border border-dashed border-white/12 px-4 py-3 text-center text-sm text-[var(--text-soft)]">
+                  {urlLoading ? 'Подготавливаем поток...' : 'Поток недоступен'}
+                </div>
+              )}
 
               {access.hasAccess ? (
-                <button
-                  onClick={handleDownload}
-                  className="ascii-button ascii-button--ghost min-w-[132px]"
-                  title="Скачать"
-                >
+                <button onClick={handleDownload} className="secondary-button w-full justify-center">
+                  <Download className="h-4 w-4" />
                   Скачать
                 </button>
               ) : (
-                <div className="rounded-2xl border border-slate-700 bg-slate-950/60 px-4 py-3 text-center text-xs leading-5 text-slate-400 md:max-w-[180px]">
-                  Скачивание доступно по подписке
+                <div className="rounded-2xl border border-white/8 bg-white/4 px-4 py-3 text-center text-xs leading-5 text-[var(--text-soft)]">
+                  Скачивание включается после подписки.
                 </div>
               )}
-            </>
-          )}
 
-          {urlLoading && (
-            <div className="border border-[var(--line-main)] px-4 py-3 text-xs uppercase tracking-[0.16em] text-[var(--text-soft)]">
-              loading stream...
+              <CollectionToggleButton track={track} />
             </div>
-          )}
+          </div>
         </div>
       </div>
 
       {isPlaying && duration > 0 && (
-        <div className="mt-4 border-t border-[var(--line-main)] pt-4">
-          <div className="mb-2 flex items-center justify-between text-xs uppercase tracking-[0.16em] text-[var(--text-soft)]">
+        <div className="mt-5 border-t border-white/8 pt-5">
+          <div className="mb-3 flex items-center justify-between text-xs uppercase tracking-[0.18em] text-[var(--text-soft)]">
             <span>{formatTime(currentTime)}</span>
-            <span>signal / progress</span>
+            <span>playback progress</span>
             <span>{formatTime(duration)}</span>
           </div>
 
@@ -219,22 +255,24 @@ export default function TrackCard({ track }: TrackCardProps) {
             onMouseUp={() => setIsDragging(false)}
             onTouchStart={() => setIsDragging(true)}
             onTouchEnd={() => setIsDragging(false)}
-            className="h-2 w-full cursor-pointer appearance-none border border-[var(--line-main)] bg-[var(--bg-panel-3)]
+            className="h-2 w-full cursor-pointer appearance-none rounded-full border border-white/8 bg-white/8
               [&::-webkit-slider-thumb]:appearance-none
-              [&::-webkit-slider-thumb]:h-3
-              [&::-webkit-slider-thumb]:w-3
+              [&::-webkit-slider-thumb]:h-4
+              [&::-webkit-slider-thumb]:w-4
+              [&::-webkit-slider-thumb]:rounded-full
               [&::-webkit-slider-thumb]:border-0
               [&::-webkit-slider-thumb]:bg-[var(--accent)]
-              [&::-moz-range-thumb]:h-3
-              [&::-moz-range-thumb]:w-3
+              [&::-moz-range-thumb]:h-4
+              [&::-moz-range-thumb]:w-4
+              [&::-moz-range-thumb]:rounded-full
               [&::-moz-range-thumb]:border-0
               [&::-moz-range-thumb]:bg-[var(--accent)]"
             style={{
-              background: `linear-gradient(to right, var(--accent) 0%, var(--accent) ${(currentTime / duration) * 100}%, #181818 ${(currentTime / duration) * 100}%, #181818 100%)`,
+              background: `linear-gradient(to right, var(--accent) 0%, var(--accent) ${(currentTime / duration) * 100}%, rgba(255,255,255,0.08) ${(currentTime / duration) * 100}%, rgba(255,255,255,0.08) 100%)`,
             }}
           />
         </div>
       )}
-    </div>
+    </article>
   );
 }

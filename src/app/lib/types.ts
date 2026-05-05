@@ -34,6 +34,22 @@ export interface Track {
   audios: TrackAudio[];
 }
 
+export interface CollectionTrackRecord extends Track {
+  savedAt: string;
+}
+
+export interface CollectionState {
+  trackIds: string[];
+}
+
+export interface UserCollection {
+  id: string;
+  title: string;
+  updatedAt: string;
+  trackCount: number;
+  tracks: CollectionTrackRecord[];
+}
+
 // ОТВЕТ ОТ /API/V1/TRACKS/
 export interface TracksResponse {
   count: number;

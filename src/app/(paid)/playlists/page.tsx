@@ -1,10 +1,10 @@
-﻿'use client';
+'use client';
 
 import { useState } from 'react';
-import { Filter } from 'lucide-react';
+import { Disc3, Sparkles } from 'lucide-react';
 import { usePlaylists } from '@/app/hooks/usePlaylists';
 import { useGenres } from '@/app/hooks/useGenres';
-import { PlaylistFilterState } from '@/app/lib/types';
+import type { PlaylistFilterState } from '@/app/lib/types';
 import SearchBar from '@/app/components/ui/SearchBar';
 import PlaylistCard from '@/app/components/playlists/PlaylistCard';
 import Pagination from '@/app/components/ui/Pagination';
@@ -13,6 +13,7 @@ import PremiumNotice from '@/app/components/ui/PremiumNotice';
 import { useAccessState } from '@/app/components/providers/AccessProvider';
 
 const ITEMS_PER_PAGE = 20;
+const quickSearches = ['pop', 'hip hop', 'house', 'techno', 'bass', 'rnb', 'blend', 'mtv'];
 
 export default function PlaylistsPage() {
   const access = useAccessState();
@@ -21,7 +22,6 @@ export default function PlaylistsPage() {
     genres: [],
     page: 1,
   });
-  const [showGenreFilter, setShowGenreFilter] = useState(false);
 
   const { data, isLoading, error } = usePlaylists(filters);
   const { data: genres = [] } = useGenres();
@@ -34,7 +34,7 @@ export default function PlaylistsPage() {
     return (
       <PremiumNotice
         title="Плейлисты доступны по подписке"
-        description="Плейлисты, готовые подборки и связанные архивы открываются после оплаты. Бесплатный режим оставляет открытым только основной каталог."
+        description="Готовые подборки, связанные архивы и полные тематические разборы открываются после оплаты."
       />
     );
   }
@@ -52,51 +52,76 @@ export default function PlaylistsPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-xl">Плейлисты</h1>
-      <p>Быстрый запрос:</p>
-      <div className="mt-2 flex flex-wrap items-center gap-2">
-        {['pop', 'hip hop', 'house', 'techno', 'bass', 'rnb', 'disco', 'blend', 'mtv'].map(
-          (term) => (
-            <button
-              key={term}
-              onClick={() => handleSearch(term)}
-              className="rounded-full bg-gray-100 px-3 py-1 text-sm transition hover:bg-gray-200"
-            >
-              {term}
-            </button>
-          )
-        )}
-      </div>
+    <div className="space-y-7">
+      <section className="hero-panel p-6 md:p-8">
+        <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
+          <div>
+            <p className="section-kicker">ready-made selections</p>
+            <h1 className="mt-3 text-4xl font-semibold tracking-[-0.04em] text-white md:text-5xl">
+              Плейлисты для быстрых подборок и настроений
+            </h1>
+            <p className="mt-4 text-sm leading-7 text-[var(--text-muted)] md:text-base">
+              Готовые связки треков для открытия, пика, afterhours и тематических музыкальных проходов.
+            </p>
 
-      <div className="flex items-center gap-4">
-        <div className="flex-1">
-          <SearchBar
-            onSearch={handleSearch}
-            initialValue={filters.search}
-            placeholder="Введите более 3-х символов..."
-          />
-        </div>
-      </div>
+            <div className="mt-6 flex flex-wrap gap-2">
+              {quickSearches.map((term) => (
+                <button
+                  key={term}
+                  onClick={() => handleSearch(term)}
+                  className="secondary-button px-4 py-3 text-sm"
+                >
+                  {term}
+                </button>
+              ))}
+            </div>
+          </div>
 
-      {showGenreFilter && (
-        <div className="rounded-xl border bg-white p-4">
-          <h3 className="mb-3 font-medium">Фильтр по жанрам</h3>
+          <div className="stat-card">
+            <div className="flex items-center gap-3">
+              <Disc3 className="h-5 w-5 text-[var(--accent-strong)]" />
+              <span className="text-xs uppercase tracking-[0.2em] text-[var(--text-soft)]">curation</span>
+            </div>
+            <h2 className="mt-4 text-2xl font-semibold text-white">
+              Сохраняем отобранные сценарии для выступлений
+            </h2>
+            <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">
+              Используйте быстрый поиск и фильтр по жанрам, чтобы найти подборку ближе к нужной площадке или вайбу.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-2">
+              {genres.slice(0, 8).map((genre) => (
+                <button
+                  key={genre.id}
+                  onClick={() => toggleGenre(genre.id)}
+                  className={filters.genres.includes(genre.id) ? 'primary-button px-4 py-3 text-sm' : 'secondary-button px-4 py-3 text-sm'}
+                >
+                  <Sparkles className="h-4 w-4" />
+                  {genre.name}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
-      )}
+      </section>
+
+      <SearchBar
+        onSearch={handleSearch}
+        initialValue={filters.search}
+        placeholder="Например: afro, warm up, peak time, vocal edits..."
+      />
 
       {isLoading && <Loader />}
 
-      {error && <div className="py-12 text-center text-red-600">Ошибка загрузки плейлистов</div>}
+      {error && <div className="empty-state text-[var(--danger)]">Ошибка загрузки плейлистов.</div>}
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
         {playlists.map((playlist) => (
           <PlaylistCard key={playlist.id} playlist={playlist} />
         ))}
       </div>
 
       {playlists.length === 0 && !isLoading && (
-        <div className="py-12 text-center text-gray-500">Плейлисты не найдены</div>
+        <div className="empty-state">Плейлисты не найдены. Попробуйте другой запрос.</div>
       )}
 
       {totalPages > 1 && (

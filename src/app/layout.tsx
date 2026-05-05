@@ -1,22 +1,17 @@
 import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
 import QueryProvider from '@/app/components/providers/QueryProvider';
 import AppShell from '@/app/components/layout/AppShell';
 import { getUserAccess } from '@/app/lib/access';
 import './globals.css';
 
-const inter = Inter({
-  subsets: ['latin', 'cyrillic'],
-  variable: '--font-sans',
-});
-
 export const metadata: Metadata = {
   title: 'BOSTONCREW.RU',
-  description: 'Поиск треков, чарты и плейлисты для диджеев',
-  keywords: 'поиск музыки, скачать mp3, чарты, плейлисты, треки онлайн',
+  description:
+    'Музыкальный архив с треками, чартами, плейлистами и личной коллекцией для диджеев и селекторов.',
+  keywords: 'музыкальный архив, треки, чарты, плейлисты, коллекция, dj, mp3',
   openGraph: {
     title: 'BOSTONCREW.RU',
-    description: 'Тысячи треков для прослушивания и скачивания',
+    description: 'Треки, чарты, плейлисты и личная коллекция в одном музыкальном интерфейсе.',
     type: 'website',
   },
 };
@@ -37,7 +32,7 @@ export default async function RootLayout({
 
   return (
     <html lang="ru">
-      <body className={inter.className}>
+      <body>
         <QueryProvider>
           <AppShell accessState={accessState}>{children}</AppShell>
         </QueryProvider>
