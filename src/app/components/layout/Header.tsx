@@ -3,15 +3,15 @@
 import Link from 'next/link';
 
 import { usePathname } from 'next/navigation';
-import { Disc3, Heart, Music2, Baby, UserRound, Waves } from 'lucide-react';
+import { ListMusic, Bookmark, Headphones, Radio, User, Flame } from 'lucide-react';
 import { useAccessState } from '@/app/components/providers/AccessProvider';
 
 const navItems = [
-  { href: '/tracks', label: 'Треки', icon: Music2 },
-  { href: '/chart', label: 'Чарты', icon: Waves },
-  { href: '/playlists', label: 'Плейлисты', icon: Disc3 },
-  { href: '/collection', label: 'Коллекция', icon: Heart },
-  { href: '/account', label: 'Кабинет', icon: UserRound },
+  { href: '/tracks', label: 'Треки', icon: Headphones },
+  { href: '/chart', label: 'Чарты', icon: Flame },
+  { href: '/playlists', label: 'Плейлисты', icon: ListMusic },
+  { href: '/collection', label: 'Коллекция', icon: Bookmark },
+  { href: '/account', label: 'Кабинет', icon: User },
 ];
 
 export default function Header() {
@@ -24,11 +24,10 @@ export default function Header() {
         <div className="flex items-center justify-between gap-4">
           <Link href="/tracks" className="brand-lockup">
             <div className="brand-lockup__mark">
-              <Baby className="h-5 w-5" />
+              <Radio className="h-5 w-5" />
             </div>
             <div className="min-w-0">
-              <div className="brand-lockup__eyebrow">music archive</div>
-              <div className="truncate text-base font-semibold text-white">BOSTONCREW.RU</div>
+              <div className="truncate text-base font-bold text-white">BOSTONCREW</div>
             </div>
           </Link>
 

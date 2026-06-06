@@ -4,21 +4,21 @@
 
 :root {
   color-scheme: dark;
-  --bg-main: #000000;
-  --bg-elevated: #0a0a0a;
-  --bg-panel: rgba(255, 255, 255, 0.04);
+  --bg-main: #09090b;
+  --bg-elevated: #18181b;
+  --bg-panel: rgba(255, 255, 255, 0.05);
   --bg-panel-strong: rgba(255, 255, 255, 0.08);
   --bg-panel-3: rgba(255, 255, 255, 0.03);
-  --text-main: #e5e5e5;
-  --text-strong: #ffffff;
-  --text-muted: #a3a3a3;
-  --text-soft: #737373;
-  --line-main: rgba(255, 255, 255, 0.1);
-  --line-strong: rgba(255, 255, 255, 0.2);
-  --accent: #ffffff;
-  --accent-strong: #ffffff;
-  --accent-soft: rgba(255, 255, 255, 0.1);
-  --accent-cool: rgba(255, 255, 255, 0.05);
+  --text-main: #a1a1aa;
+  --text-strong: #f4f4f5;
+  --text-muted: #71717a;
+  --text-soft: #52525b;
+  --line-main: #27272a;
+  --line-strong: #3f3f46;
+  --accent: #f43f5e;
+  --accent-strong: #f43f5e;
+  --accent-soft: rgba(244, 63, 94, 0.1);
+  --accent-cool: rgba(244, 63, 94, 0.05);
   --success: #10b981;
   --danger: #ef4444;
   --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.5);
@@ -37,19 +37,6 @@ body {
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   position: relative;
-}
-
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  background:
-    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
-  background-size: 40px 40px;
-  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.7), transparent 85%);
-  opacity: 0.32;
 }
 
 * {
@@ -112,21 +99,28 @@ textarea:focus {
   .ascii-panel,
   .ascii-frame {
     border: 1px solid var(--line-main);
-    border-radius: 20px;
+    border-radius: 16px;
     background: var(--bg-elevated);
-    box-shadow: var(--shadow-lg);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    transition: border-color 0.3s ease;
+  }
+  
+  .panel-card:hover,
+  .ascii-panel:hover,
+  .ascii-frame:hover {
+    border-color: rgba(244, 63, 94, 0.3); /* Rose-500 tint on hover */
   }
 
   .hero-panel {
-    border: 1px solid rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--line-main);
     border-radius: 24px;
-    background: linear-gradient(145deg, rgba(255, 255, 255, 0.03), transparent);
+    background: var(--bg-elevated);
   }
 
   .stat-card {
-    border-radius: 24px;
+    border-radius: 20px;
     border: 1px solid var(--line-main);
-    background: rgba(0, 0, 0, 0.18);
+    background: rgba(24, 24, 27, 0.5); /* zinc-900 with opacity */
     padding: 1.25rem;
   }
 
@@ -137,9 +131,9 @@ textarea:focus {
     justify-content: center;
     gap: 0.55rem;
     border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    background: #ffffff;
-    color: #000000;
+    border: 1px solid transparent;
+    background: var(--accent);
+    color: #ffffff;
     padding: 0.8rem 1.2rem;
     font-size: 0.9rem;
     font-weight: 600;
@@ -147,7 +141,7 @@ textarea:focus {
 
   .primary-button:hover,
   .ascii-button--solid:hover {
-    background: #e5e5e5;
+    background: #e11d48; /* rose-600 */
   }
 
   .secondary-button,
@@ -159,9 +153,9 @@ textarea:focus {
     justify-content: center;
     gap: 0.55rem;
     border-radius: 12px;
-    border: 1px solid var(--line-strong);
-    background: transparent;
-    color: var(--text-main);
+    border: 1px solid var(--line-main);
+    background: var(--bg-elevated);
+    color: var(--text-strong);
     padding: 0.8rem 1.15rem;
     font-size: 0.9rem;
     font-weight: 500;
@@ -171,8 +165,7 @@ textarea:focus {
   .ascii-button:hover,
   .ascii-button--ghost:hover,
   .collection-button:hover {
-    background: rgba(255, 255, 255, 0.05);
-    color: var(--text-strong);
+    background: var(--line-main);
   }
 
   .collection-button {
@@ -192,11 +185,11 @@ textarea:focus {
   .field-input,
   .ascii-input {
     width: 100%;
-    border-radius: 20px;
+    border-radius: 12px;
     border: 1px solid var(--line-main);
-    background: rgba(255, 255, 255, 0.045);
+    background: var(--bg-elevated);
     padding: 1rem 1.05rem;
-    color: var(--text-main);
+    color: var(--text-strong);
   }
 
   .section-kicker,
@@ -250,9 +243,9 @@ textarea:focus {
     align-items: center;
     justify-content: center;
     border-radius: 0.75rem;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    background: #ffffff;
-    color: #000000;
+    border: 1px solid var(--line-main);
+    background: var(--bg-elevated);
+    color: var(--accent);
   }
 
   .brand-lockup__eyebrow {
@@ -267,10 +260,11 @@ textarea:focus {
     display: inline-flex;
     align-items: center;
     gap: 0.75rem;
-    border-radius: 20px;
+    border-radius: 12px;
     border: 1px solid transparent;
-    color: var(--text-muted);
-    padding: 0.95rem 1rem;
+    color: var(--text-main);
+    padding: 0.75rem 1rem;
+    font-weight: 500;
   }
 
   .sidebar-link {
@@ -279,16 +273,14 @@ textarea:focus {
 
   .sidebar-link:hover,
   .mobile-nav-chip:hover {
-    border-color: var(--line-main);
-    background: rgba(255, 255, 255, 0.05);
-    color: white;
+    background: var(--bg-elevated);
+    color: var(--text-strong);
   }
 
   .sidebar-link--active,
   .mobile-nav-chip--active {
-    border-color: var(--line-strong);
-    background: rgba(255, 255, 255, 0.08);
-    color: white;
+    background: var(--line-main);
+    color: var(--text-strong);
   }
 
   .mobile-nav-chip {
@@ -298,9 +290,9 @@ textarea:focus {
   }
 
   .empty-state {
-    border-radius: 28px;
-    border: 1px dashed rgba(255, 255, 255, 0.14);
-    background: rgba(255, 255, 255, 0.035);
+    border-radius: 16px;
+    border: 1px dashed var(--line-main);
+    background: transparent;
     padding: 3rem 1.5rem;
     text-align: center;
     color: var(--text-muted);
@@ -363,7 +355,7 @@ textarea:focus {
   .bg-slate-950,
   .bg-slate-950\/90,
   .bg-slate-950\/95 {
-    background-color: rgba(4, 8, 15, 0.82) !important;
+    background-color: var(--bg-elevated) !important;
   }
 
   .text-gray-900,
@@ -376,7 +368,7 @@ textarea:focus {
   .text-gray-500,
   .text-slate-300,
   .text-slate-400 {
-    color: var(--text-muted) !important;
+    color: var(--text-main) !important;
   }
 
   .text-gray-400,
@@ -387,7 +379,7 @@ textarea:focus {
   .text-purple-300,
   .text-purple-700,
   .text-purple-800 {
-    color: var(--accent-strong) !important;
+    color: var(--accent) !important;
   }
 
   .text-green-700,
@@ -425,6 +417,6 @@ textarea:focus {
   .hover\:bg-gray-200:hover,
   .hover\:bg-slate-700:hover,
   .hover\:bg-slate-800:hover {
-    background-color: rgba(255, 255, 255, 0.08) !important;
+    background-color: var(--line-main) !important;
   }
 }

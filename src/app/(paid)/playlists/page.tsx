@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { Disc3, Sparkles, DatabaseZap } from 'lucide-react';
+import { useState, useEffect, Suspense } from 'react';
+import { DatabaseZap } from 'lucide-react';
+import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { usePlaylists } from '@/app/hooks/usePlaylists';
 import { useGenres } from '@/app/hooks/useGenres';
 import type { PlaylistFilterState } from '@/app/lib/types';
@@ -15,13 +16,34 @@ import { useAccessState } from '@/app/components/providers/AccessProvider';
 const ITEMS_PER_PAGE = 20;
 const quickSearches = ['pop', 'hip hop', 'house', 'techno', 'bass', 'rnb', 'blend', 'mtv'];
 
-export default function PlaylistsPage() {
+function PlaylistsContent() {
   const access = useAccessState();
-  const [filters, setFilters] = useState<PlaylistFilterState>({
-    search: '',
-    genres: [],
-    page: 1,
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const [filters, setFilters] = useState<PlaylistFilterState>(() => {
+    const pageStr = searchParams.get('page');
+    const search = searchParams.get('search') || '';
+    const genresStr = searchParams.get('genres');
+    const sort = searchParams.get('sort') as any || '';
+    return {
+      search,
+      genres: genresStr ? genresStr.split(',').map(Number) : [],
+      page: pageStr ? parseInt(pageStr, 10) : 1,
+      sort,
+    };
   });
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (filters.search) params.set('search', filters.search);
+    if (filters.page > 1) params.set('page', filters.page.toString());
+    if (filters.genres.length > 0) params.set('genres', filters.genres.join(','));
+    if (filters.sort) params.set('sort', filters.sort);
+    
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+  }, [filters, pathname, router]);
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncStatus, setSyncStatus] = useState({ currentId: 0, maxId: 0, addedOrUpdated: 0 });
 
@@ -107,55 +129,27 @@ export default function PlaylistsPage() {
 
   return (
     <div className="space-y-7">
-      <section className="hero-panel p-6 md:p-8">
-        <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
-          <div>
-            <p className="section-kicker">ready-made selections</p>
-            <h1 className="mt-3 text-4xl font-semibold tracking-[-0.04em] text-white md:text-5xl">
-              Плейлисты для быстрых подборок и настроений
-            </h1>
-            <p className="mt-4 text-sm leading-7 text-[var(--text-muted)] md:text-base">
-              Готовые связки треков для открытия, пика, afterhours и тематических музыкальных проходов.
-            </p>
-
-            <div className="mt-6 flex flex-wrap gap-2">
-              {quickSearches.map((term) => (
-                <button
-                  key={term}
-                  onClick={() => handleSearch(term)}
-                  className="secondary-button px-4 py-3 text-sm"
-                >
-                  {term}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="stat-card">
-            <div className="flex items-center gap-3">
-              <Disc3 className="h-5 w-5 text-[var(--accent-strong)]" />
-              <span className="text-xs uppercase tracking-[0.2em] text-[var(--text-soft)]">curation</span>
-            </div>
-            <h2 className="mt-4 text-2xl font-semibold text-white">
-              Сохраняем отобранные сценарии для выступлений
-            </h2>
-            <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">
-              Используйте быстрый поиск и фильтр по жанрам, чтобы найти подборку ближе к нужной площадке или вайбу.
-            </p>
-            <div className="mt-5 flex flex-wrap gap-2">
-              {genres.slice(0, 8).map((genre) => (
-                <button
-                  key={genre.id}
-                  onClick={() => toggleGenre(genre.id)}
-                  className={filters.genres.includes(genre.id) ? 'primary-button px-4 py-3 text-sm' : 'secondary-button px-4 py-3 text-sm'}
-                >
-                  <Sparkles className="h-4 w-4" />
-                  {genre.name}
-                </button>
-              ))}
-            </div>
-          </div>
+      <section className="flex flex-col gap-6 mb-4 mt-2">
+        <div className="flex flex-col gap-2">
+          <h1 className="text-4xl md:text-5xl font-black tracking-tight text-white">
+            Плейлисты.
+          </h1>
+          <p className="text-[var(--text-muted)] text-lg">Готовые подборки для поиска и выступлений.</p>
         </div>
+
+        {genres.length > 0 && (
+          <div className="flex flex-wrap gap-2 mt-2">
+            {genres.slice(0, 12).map((genre) => (
+              <button
+                key={genre.id}
+                onClick={() => toggleGenre(genre.id)}
+                className={filters.genres.includes(genre.id) ? 'primary-button px-4 py-2.5 text-sm rounded-full' : 'secondary-button px-4 py-2.5 text-sm rounded-full'}
+              >
+                {genre.name}
+              </button>
+            ))}
+          </div>
+        )}
       </section>
 
       <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
@@ -180,12 +174,12 @@ export default function PlaylistsPage() {
         </select>
 
         <button
-          onClick={handleUpdateDb}
-          disabled={isSyncing}
-          className="secondary-button flex items-center gap-2 whitespace-nowrap px-4 py-[14px] text-sm font-medium h-[48px] rounded-full"
+          disabled={true}
+          className="secondary-button flex items-center gap-2 whitespace-nowrap px-4 py-[14px] text-sm font-medium h-[48px] rounded-full opacity-50 cursor-not-allowed"
+          title="Обновление базы временно недоступно"
         >
           <DatabaseZap className="h-4 w-4" />
-          {isSyncing ? `Обновление... (${syncStatus.currentId}/${syncStatus.maxId || '?'})` : 'Обновить базу'}
+          Обновить базу
         </button>
       </div>
       
@@ -217,5 +211,13 @@ export default function PlaylistsPage() {
         />
       )}
     </div>
+  );
+}
+
+export default function PlaylistsPage() {
+  return (
+    <Suspense fallback={<Loader />}>
+      <PlaylistsContent />
+    </Suspense>
   );
 }
