@@ -149,102 +149,57 @@ export default function TrackCard({ track }: TrackCardProps) {
   };
 
   return (
-    <article className="panel-card overflow-hidden p-5 md:p-6">
-      <div className="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
+    <article className="panel-card overflow-hidden p-3 md:p-4">
+      <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="ascii-tag">track</span>
-            {stageInfo && <span className="ascii-tag">{stageInfo.label}</span>}
-            {track.hit_year && <span className="ascii-tag">hit {track.hit_year}</span>}
-            {track.in_top && <span className="ascii-tag">top pick</span>}
-          </div>
-
-          <div className="mt-5 flex flex-wrap items-start gap-4">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-3xl border border-white/10 bg-white/8 text-[var(--accent-strong)]">
-              {isPlaying ? <Waves className="h-6 w-6" /> : <Music2 className="h-6 w-6" />}
-            </div>
-
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => {
+                void handlePlay();
+              }}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/5 text-[var(--accent-strong)] hover:bg-white/10 transition"
+              title="Play/Pause"
+            >
+              {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4 ml-0.5" />}
+            </button>
+            
             <div className="min-w-0 flex-1">
-              <h3 className="safe-text text-2xl font-semibold tracking-[-0.03em] text-white md:text-3xl">
-                {track.title}
-              </h3>
-              <p className="safe-text mt-2 text-sm uppercase tracking-[0.22em] text-[var(--text-soft)]">
+              <div className="flex items-center gap-2">
+                <h3 className="safe-text text-base font-medium text-white truncate">
+                  {track.title}
+                </h3>
+                <div className="flex items-center gap-1.5 opacity-80">
+                  {stageInfo && <span className="text-[10px] uppercase tracking-wide px-1.5 py-0.5 border border-white/10 rounded-md text-white/70">{stageInfo.label}</span>}
+                  {track.hit_year && <span className="text-[10px] uppercase tracking-wide px-1.5 py-0.5 border border-white/10 rounded-md text-white/70">hit {track.hit_year}</span>}
+                  {track.in_top && <span className="text-[10px] uppercase tracking-wide px-1.5 py-0.5 border border-white/10 rounded-md text-[var(--accent-strong)]">top pick</span>}
+                </div>
+              </div>
+              <p className="safe-text text-xs uppercase tracking-widest text-[var(--text-soft)] truncate mt-0.5">
                 {track.artist}
               </p>
             </div>
           </div>
 
-          <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            {metaItems.map((item) => (
-              <div key={item.label} className="rounded-2xl border border-white/8 bg-black/15 px-4 py-3">
-                <p className="text-[11px] uppercase tracking-[0.18em] text-[var(--text-soft)]">
-                  {item.label}
-                </p>
-                <p className="mt-2 text-sm font-medium text-white">{item.value}</p>
-              </div>
-            ))}
+          <div className="mt-2.5 flex flex-wrap gap-4 text-xs text-[var(--text-soft)] pl-13">
+            <span>Жанр: <strong className="text-white/90">{track.genre?.name || '—'}</strong></span>
+            <span>BPM/Key: <strong className="text-white/90">{track.bpm || '—'} / {track.key || '—'}</strong></span>
+            <span>Язык: <strong className="text-white/90">{track.language === 'RUS' ? 'русский' : 'english'}</strong></span>
+            <span>Длительность: <strong className="text-white/90">{trackDuration}</strong></span>
           </div>
         </div>
 
-        <div className="xl:w-[260px] xl:shrink-0">
-          <div className="rounded-[1.6rem] border border-white/8 bg-black/15 p-4">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="text-xs uppercase tracking-[0.18em] text-[var(--text-soft)]">режим</p>
-                <p className="mt-2 text-sm font-medium text-white">
-                  {access.hasAccess ? 'Полная версия' : 'Предпрослушка'}
-                </p>
-              </div>
-
-              <div className="rounded-full border border-white/10 px-3 py-1 text-xs uppercase tracking-[0.18em] text-[var(--accent-strong)]">
-                <Clock3 className="mr-1 inline h-3.5 w-3.5" />
-                {trackDuration}
-              </div>
-            </div>
-
-            <div className="mt-4 grid gap-3">
-              {streamUrl ? (
-                <button
-                  onClick={() => {
-                    void handlePlay();
-                  }}
-                  className={isPlaying ? 'primary-button w-full justify-center' : 'secondary-button w-full justify-center'}
-                  title={access.hasAccess ? 'Слушать полностью' : 'Предпрослушка'}
-                >
-                  {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-                  {isPlaying ? 'Стоп' : access.hasAccess ? 'Слушать' : 'Предпрослушка'}
-                </button>
-              ) : (
-                <div className="rounded-2xl border border-dashed border-white/12 px-4 py-3 text-center text-sm text-[var(--text-soft)]">
-                  {urlLoading ? 'Подготавливаем поток...' : 'Поток недоступен'}
-                </div>
-              )}
-
-              {access.hasAccess ? (
-                <button onClick={handleDownload} className="secondary-button w-full justify-center">
-                  <Download className="h-4 w-4" />
-                  Скачать
-                </button>
-              ) : (
-                <div className="rounded-2xl border border-white/8 bg-white/4 px-4 py-3 text-center text-xs leading-5 text-[var(--text-soft)]">
-                  Скачивание включается после подписки.
-                </div>
-              )}
-
-              <CollectionToggleButton track={track} />
-            </div>
-          </div>
+        <div className="flex items-center gap-2 xl:pl-4 pl-13">
+          <button onClick={handleDownload} className="secondary-button !px-3 !py-1.5 !text-xs !rounded-lg" title="Скачать">
+            <Download className="h-3.5 w-3.5 mr-1.5" />
+            Скачать
+          </button>
+          
+          <CollectionToggleButton track={track} compact />
         </div>
       </div>
 
       {isPlaying && duration > 0 && (
-        <div className="mt-5 border-t border-white/8 pt-5">
-          <div className="mb-3 flex items-center justify-between text-xs uppercase tracking-[0.18em] text-[var(--text-soft)]">
-            <span>{formatTime(currentTime)}</span>
-            <span>playback progress</span>
-            <span>{formatTime(duration)}</span>
-          </div>
-
+        <div className="mt-3 pl-13">
           <input
             type="range"
             min="0"
@@ -255,22 +210,21 @@ export default function TrackCard({ track }: TrackCardProps) {
             onMouseUp={() => setIsDragging(false)}
             onTouchStart={() => setIsDragging(true)}
             onTouchEnd={() => setIsDragging(false)}
-            className="h-2 w-full cursor-pointer appearance-none rounded-full border border-white/8 bg-white/8
+            className="h-1.5 w-full cursor-pointer appearance-none rounded-full border border-white/8 bg-white/5
               [&::-webkit-slider-thumb]:appearance-none
-              [&::-webkit-slider-thumb]:h-4
-              [&::-webkit-slider-thumb]:w-4
+              [&::-webkit-slider-thumb]:h-3
+              [&::-webkit-slider-thumb]:w-3
               [&::-webkit-slider-thumb]:rounded-full
               [&::-webkit-slider-thumb]:border-0
-              [&::-webkit-slider-thumb]:bg-[var(--accent)]
-              [&::-moz-range-thumb]:h-4
-              [&::-moz-range-thumb]:w-4
-              [&::-moz-range-thumb]:rounded-full
-              [&::-moz-range-thumb]:border-0
-              [&::-moz-range-thumb]:bg-[var(--accent)]"
+              [&::-webkit-slider-thumb]:bg-[var(--text-strong)]"
             style={{
-              background: `linear-gradient(to right, var(--accent) 0%, var(--accent) ${(currentTime / duration) * 100}%, rgba(255,255,255,0.08) ${(currentTime / duration) * 100}%, rgba(255,255,255,0.08) 100%)`,
+              background: `linear-gradient(to right, var(--text-strong) 0%, var(--text-strong) ${(currentTime / duration) * 100}%, rgba(255,255,255,0.05) ${(currentTime / duration) * 100}%, rgba(255,255,255,0.05) 100%)`,
             }}
           />
+          <div className="mt-1 flex items-center justify-between text-[10px] text-[var(--text-soft)]">
+            <span>{formatTime(currentTime)}</span>
+            <span>{formatTime(duration)}</span>
+          </div>
         </div>
       )}
     </article>

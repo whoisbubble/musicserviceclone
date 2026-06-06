@@ -4,24 +4,24 @@
 
 :root {
   color-scheme: dark;
-  --bg-main: #050912;
-  --bg-elevated: rgba(9, 14, 24, 0.88);
-  --bg-panel: rgba(255, 255, 255, 0.055);
-  --bg-panel-strong: rgba(255, 255, 255, 0.1);
-  --bg-panel-3: rgba(255, 255, 255, 0.045);
-  --text-main: #edf2ff;
+  --bg-main: #000000;
+  --bg-elevated: #0a0a0a;
+  --bg-panel: rgba(255, 255, 255, 0.04);
+  --bg-panel-strong: rgba(255, 255, 255, 0.08);
+  --bg-panel-3: rgba(255, 255, 255, 0.03);
+  --text-main: #e5e5e5;
   --text-strong: #ffffff;
-  --text-muted: rgba(230, 237, 255, 0.76);
-  --text-soft: rgba(169, 183, 211, 0.72);
-  --line-main: rgba(255, 255, 255, 0.09);
-  --line-strong: rgba(255, 255, 255, 0.16);
-  --accent: #ff7a3d;
-  --accent-strong: #ffb36b;
-  --accent-soft: rgba(255, 122, 61, 0.18);
-  --accent-cool: rgba(80, 208, 255, 0.18);
-  --success: #8af0a7;
-  --danger: #ff8e9b;
-  --shadow-lg: 0 30px 80px rgba(0, 0, 0, 0.34);
+  --text-muted: #a3a3a3;
+  --text-soft: #737373;
+  --line-main: rgba(255, 255, 255, 0.1);
+  --line-strong: rgba(255, 255, 255, 0.2);
+  --accent: #ffffff;
+  --accent-strong: #ffffff;
+  --accent-soft: rgba(255, 255, 255, 0.1);
+  --accent-cool: rgba(255, 255, 255, 0.05);
+  --success: #10b981;
+  --danger: #ef4444;
+  --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.5);
 }
 
 html {
@@ -31,13 +31,9 @@ html {
 
 body {
   min-height: 100vh;
-  background:
-    radial-gradient(circle at top left, rgba(255, 122, 61, 0.2), transparent 26%),
-    radial-gradient(circle at 85% 12%, rgba(80, 208, 255, 0.15), transparent 24%),
-    radial-gradient(circle at 50% 120%, rgba(255, 179, 107, 0.1), transparent 30%),
-    linear-gradient(180deg, #060913 0%, #070c16 45%, #050912 100%);
+  background: var(--bg-main);
   color: var(--text-main);
-  font-family: 'Bahnschrift', 'Segoe UI Variable Display', 'Trebuchet MS', sans-serif;
+  font-family: 'Inter', 'Geist', 'Segoe UI', sans-serif;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   position: relative;
@@ -61,7 +57,7 @@ body::before {
 }
 
 *::selection {
-  background: rgba(255, 122, 61, 0.32);
+  background: rgba(255, 255, 255, 0.2);
   color: white;
 }
 
@@ -102,8 +98,8 @@ input:focus,
 select:focus,
 textarea:focus {
   outline: none;
-  border-color: rgba(255, 122, 61, 0.5);
-  box-shadow: 0 0 0 4px rgba(255, 122, 61, 0.14);
+  border-color: rgba(255, 255, 255, 0.5);
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.1);
 }
 
 .prose {
@@ -116,23 +112,15 @@ textarea:focus {
   .ascii-panel,
   .ascii-frame {
     border: 1px solid var(--line-main);
-    border-radius: 28px;
-    background:
-      linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.03)),
-      var(--bg-elevated);
+    border-radius: 20px;
+    background: var(--bg-elevated);
     box-shadow: var(--shadow-lg);
-    backdrop-filter: blur(18px);
   }
 
   .hero-panel {
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 32px;
-    background:
-      radial-gradient(circle at top left, rgba(255, 122, 61, 0.24), transparent 32%),
-      radial-gradient(circle at right, rgba(80, 208, 255, 0.18), transparent 28%),
-      linear-gradient(145deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.03));
-    box-shadow: var(--shadow-lg);
-    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 24px;
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.03), transparent);
   }
 
   .stat-card {
@@ -148,20 +136,18 @@ textarea:focus {
     align-items: center;
     justify-content: center;
     gap: 0.55rem;
-    border-radius: 18px;
-    border: 1px solid rgba(255, 179, 107, 0.24);
-    background: linear-gradient(135deg, rgba(255, 122, 61, 1), rgba(255, 179, 107, 0.92));
-    color: #140c08;
-    padding: 0.95rem 1.2rem;
-    font-size: 0.95rem;
-    font-weight: 700;
-    box-shadow: 0 16px 34px rgba(255, 122, 61, 0.24);
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: #ffffff;
+    color: #000000;
+    padding: 0.8rem 1.2rem;
+    font-size: 0.9rem;
+    font-weight: 600;
   }
 
   .primary-button:hover,
   .ascii-button--solid:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 20px 40px rgba(255, 122, 61, 0.3);
+    background: #e5e5e5;
   }
 
   .secondary-button,
@@ -172,23 +158,20 @@ textarea:focus {
     align-items: center;
     justify-content: center;
     gap: 0.55rem;
-    border-radius: 18px;
+    border-radius: 12px;
     border: 1px solid var(--line-strong);
-    background: rgba(255, 255, 255, 0.045);
+    background: transparent;
     color: var(--text-main);
-    padding: 0.9rem 1.15rem;
-    font-size: 0.92rem;
-    font-weight: 600;
-    backdrop-filter: blur(14px);
+    padding: 0.8rem 1.15rem;
+    font-size: 0.9rem;
+    font-weight: 500;
   }
 
   .secondary-button:hover,
   .ascii-button:hover,
   .ascii-button--ghost:hover,
   .collection-button:hover {
-    transform: translateY(-1px);
-    border-color: rgba(255, 179, 107, 0.3);
-    background: rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.05);
     color: var(--text-strong);
   }
 
@@ -197,9 +180,9 @@ textarea:focus {
   }
 
   .collection-button[aria-pressed='true'] {
-    border-color: rgba(255, 179, 107, 0.28);
-    background: rgba(255, 122, 61, 0.12);
-    color: #fff4e7;
+    border-color: rgba(255, 255, 255, 0.3);
+    background: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
   }
 
   .collection-button--ghost {
@@ -261,16 +244,15 @@ textarea:focus {
 
   .brand-lockup__mark {
     display: flex;
-    height: 3rem;
-    width: 3rem;
+    height: 2.5rem;
+    width: 2.5rem;
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
-    border-radius: 1.25rem;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    background: linear-gradient(145deg, rgba(255, 122, 61, 0.24), rgba(80, 208, 255, 0.14));
-    color: white;
-    box-shadow: 0 12px 26px rgba(255, 122, 61, 0.18);
+    border-radius: 0.75rem;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: #ffffff;
+    color: #000000;
   }
 
   .brand-lockup__eyebrow {
@@ -304,8 +286,8 @@ textarea:focus {
 
   .sidebar-link--active,
   .mobile-nav-chip--active {
-    border-color: rgba(255, 179, 107, 0.18);
-    background: linear-gradient(135deg, rgba(255, 122, 61, 0.12), rgba(80, 208, 255, 0.08));
+    border-color: var(--line-strong);
+    background: rgba(255, 255, 255, 0.08);
     color: white;
   }
 
@@ -355,8 +337,8 @@ textarea:focus {
   .bg-purple-600,
   .bg-slate-100,
   .bg-green-600 {
-    background: linear-gradient(135deg, rgba(255, 122, 61, 1), rgba(255, 179, 107, 0.92)) !important;
-    color: #140c08 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
   }
 
   .bg-purple-100 {

@@ -1,9 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { signOut } from 'next-auth/react';
+
 import { usePathname } from 'next/navigation';
-import { Disc3, Heart, LogIn, LogOut, Music2, Sparkles, UserRound, Waves } from 'lucide-react';
+import { Disc3, Heart, Music2, Sparkles, UserRound, Waves } from 'lucide-react';
 import { useAccessState } from '@/app/components/providers/AccessProvider';
 
 const navItems = [
@@ -32,21 +32,7 @@ export default function Header() {
             </div>
           </Link>
 
-          {access.isAuthenticated ? (
-            <button
-              type="button"
-              onClick={() => signOut({ callbackUrl: '/tracks' })}
-              className="secondary-button px-4 py-3"
-            >
-              <LogOut className="h-4 w-4" />
-              Выйти
-            </button>
-          ) : (
-            <Link href="/login" className="secondary-button px-4 py-3">
-              <LogIn className="h-4 w-4" />
-              Войти
-            </Link>
-          )}
+
         </div>
 
         <div className="mt-4 flex gap-2 overflow-x-auto pb-1">

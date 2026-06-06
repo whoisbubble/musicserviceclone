@@ -70,45 +70,7 @@ export default function TracksPage() {
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
-            <div className="stat-card">
-              <div className="flex items-center gap-3">
-                <Disc3 className="h-5 w-5 text-[var(--accent-strong)]" />
-                <span className="text-xs uppercase tracking-[0.2em] text-[var(--text-soft)]">доступ</span>
-              </div>
-              <h2 className="mt-4 text-2xl font-semibold text-white">
-                {access.hasAccess ? 'Полная версия активна' : 'Открыт базовый режим'}
-              </h2>
-              <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">
-                {access.hasAccess
-                  ? 'Можно слушать полные версии, скачивать треки и пользоваться всеми разделами.'
-                  : 'Каталог, фильтры и предпрослушка уже открыты. Полный доступ включается подпиской.'}
-              </p>
-            </div>
 
-            <div className="stat-card">
-              <div className="flex items-center gap-3">
-                <Heart className="h-5 w-5 text-[var(--accent-strong)]" />
-                <span className="text-xs uppercase tracking-[0.2em] text-[var(--text-soft)]">коллекция</span>
-              </div>
-              <h2 className="mt-4 text-2xl font-semibold text-white">Сохраняйте всё важное</h2>
-              <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">
-                На каждой карточке есть кнопка сохранения, а собранные треки живут в отдельной личной подборке.
-              </p>
-              <div className="mt-4 flex flex-wrap gap-3">
-                <Link href="/collection" className="secondary-button">
-                  <Sparkles className="h-4 w-4" />
-                  Моя коллекция
-                </Link>
-                {!access.hasAccess && (
-                  <Link href="/pay" className="primary-button">
-                    <Waves className="h-4 w-4" />
-                    Открыть полный доступ
-                  </Link>
-                )}
-              </div>
-            </div>
-          </div>
         </div>
       </section>
 

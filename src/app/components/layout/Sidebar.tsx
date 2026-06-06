@@ -1,9 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { signOut } from 'next-auth/react';
+
 import { usePathname } from 'next/navigation';
-import { Disc3, Heart, LogIn, LogOut, Music2, Sparkles, UserRound, Waves } from 'lucide-react';
+import { Disc3, Heart, Music2, Sparkles, Waves } from 'lucide-react';
 import { useAccessState } from '@/app/components/providers/AccessProvider';
 
 const navItems = [
@@ -11,7 +11,6 @@ const navItems = [
   { href: '/chart', label: 'Чарты', icon: Waves },
   { href: '/playlists', label: 'Плейлисты', icon: Disc3 },
   { href: '/collection', label: 'Коллекция', icon: Heart },
-  { href: '/account', label: 'Кабинет', icon: UserRound },
 ];
 
 export default function Sidebar() {
@@ -58,51 +57,7 @@ export default function Sidebar() {
         })}
       </nav>
 
-      <div className="panel-card mt-8 p-5">
-        <p className="text-xs uppercase tracking-[0.22em] text-[var(--text-soft)]">статус</p>
-        <p className="mt-3 text-lg font-semibold text-white">
-          {access.hasAccess
-            ? 'Подписка активна'
-            : access.isAuthenticated
-              ? 'Базовый режим'
-              : 'Гостевой просмотр'}
-        </p>
-        <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">
-          {access.hasAccess
-            ? 'Скачивание и полное прослушивание открыты.'
-            : 'Каталог открыт, а полный доступ включается подпиской.'}
-        </p>
 
-        <Link href="/pay" className="primary-button mt-5 w-full justify-center">
-          Подписка 300 ₽
-        </Link>
-      </div>
-
-      <div className="panel-card mt-auto p-5">
-        <p className="text-xs uppercase tracking-[0.22em] text-[var(--text-soft)]">аккаунт</p>
-        <p className="mt-3 truncate text-base font-medium text-white">
-          {access.email ?? 'Войдите в личный кабинет'}
-        </p>
-        <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">
-          Личная коллекция и статус доступа привязаны к вашему аккаунту.
-        </p>
-
-        {access.isAuthenticated ? (
-          <button
-            type="button"
-            onClick={() => signOut({ callbackUrl: '/tracks' })}
-            className="secondary-button mt-5 w-full justify-center"
-          >
-            <LogOut className="h-4 w-4" />
-            Выйти
-          </button>
-        ) : (
-          <Link href="/login" className="secondary-button mt-5 w-full justify-center">
-            <LogIn className="h-4 w-4" />
-            Войти
-          </Link>
-        )}
-      </div>
     </aside>
   );
 }

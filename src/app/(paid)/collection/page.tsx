@@ -11,38 +11,11 @@ function formatUpdatedAt(value: string) {
   return new Date(value).toLocaleDateString('ru-RU', {
     day: 'numeric',
     month: 'long',
-    year: 'numeric',
   });
 }
 
 export default function CollectionPage() {
-  const access = useAccessState();
   const { data, isLoading, error } = useCollection();
-
-  if (!access.isAuthenticated) {
-    return (
-      <section className="hero-panel mx-auto max-w-4xl p-8 text-center md:p-12">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl border border-white/10 bg-white/10 text-white">
-          <Heart className="h-7 w-7" />
-        </div>
-        <p className="section-kicker mt-6">personal collection</p>
-        <h1 className="mt-3 text-3xl font-semibold text-white md:text-4xl">
-          Коллекция доступна после входа
-        </h1>
-        <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-[var(--text-muted)] md:text-base">
-          Сохраняйте любимые треки в личный раздел и собирайте свой быстрый рабочий архив прямо внутри каталога.
-        </p>
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <Link href="/login" className="primary-button">
-            Войти или создать аккаунт
-          </Link>
-          <Link href="/tracks" className="secondary-button">
-            Открыть каталог
-          </Link>
-        </div>
-      </section>
-    );
-  }
 
   if (isLoading) {
     return <Loader />;

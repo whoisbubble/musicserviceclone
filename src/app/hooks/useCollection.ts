@@ -1,157 +1,90 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useAccessState } from '@/app/components/providers/AccessProvider';
 import type { CollectionState, Track, UserCollection } from '@/app/lib/types';
 
-type CollectionResponse = {
-  ok: boolean;
-  collection: UserCollection;
-};
+const STORAGE_KEY = 'bostoncrew_collection';
 
-type CollectionStateResponse = {
-  ok: boolean;
-  trackIds: string[];
-};
-
-type TogglePayload = {
-  track: Track;
-  isSaved: boolean;
-};
-
-async function readJson<T>(input: RequestInfo, init?: RequestInit) {
-  const response = await fetch(input, init);
-  const data = (await response.json().catch(() => null)) as T | null;
-
-  if (!response.ok || !data) {
-    throw new Error('collection_request_failed');
+function getLocalCollection(): Track[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const item = localStorage.getItem(STORAGE_KEY);
+    return item ? JSON.parse(item) : [];
+  } catch (error) {
+    console.error('Error reading collection from local storage', error);
+    return [];
   }
+}
 
-  return data;
+function saveLocalCollection(tracks: Track[]) {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(tracks));
+  } catch (error) {
+    console.error('Error saving collection to local storage', error);
+  }
 }
 
 export function useCollectionState() {
-  const access = useAccessState();
-
   return useQuery<CollectionState>({
-    queryKey: ['collection-state', access.userId],
-    enabled: access.isAuthenticated,
-    staleTime: 30_000,
+    queryKey: ['collection-state'],
     queryFn: async () => {
-      const data = await readJson<CollectionStateResponse>('/api/collection/state');
+      const tracks = getLocalCollection();
       return {
-        trackIds: data.trackIds ?? [],
+        trackIds: tracks.map((t) => t.id),
       };
     },
   });
 }
 
 export function useCollection() {
-  const access = useAccessState();
-
   return useQuery<UserCollection>({
-    queryKey: ['collection', access.userId],
-    enabled: access.isAuthenticated,
+    queryKey: ['collection'],
     queryFn: async () => {
-      const data = await readJson<CollectionResponse>('/api/collection');
-      return data.collection;
+      const tracks = getLocalCollection();
+      return {
+        id: 'local-collection',
+        title: 'Личная коллекция',
+        userId: 'local-user',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        trackCount: tracks.length,
+        tracks: tracks,
+      };
     },
   });
 }
 
 export function useToggleCollectionTrack() {
-  const access = useAccessState();
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ track, isSaved }: TogglePayload) => {
-      if (!access.isAuthenticated) {
-        throw new Error('unauthorized');
-      }
-
+    mutationFn: async ({ track, isSaved }: { track: Track; isSaved: boolean }) => {
+      const tracks = getLocalCollection();
+      let newTracks: Track[];
+      
       if (isSaved) {
-        await readJson(`/api/collection/tracks/${encodeURIComponent(track.id)}`, {
-          method: 'DELETE',
-        });
-        return { track, saved: false };
+        newTracks = tracks.filter((t) => t.id !== track.id);
+      } else {
+        newTracks = [{ ...track, savedAt: new Date().toISOString() }, ...tracks];
       }
-
-      await readJson('/api/collection/tracks', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(track),
-      });
-
-      return { track, saved: true };
+      
+      saveLocalCollection(newTracks);
+      return { track, saved: !isSaved, newTracks };
     },
-    onMutate: async ({ track, isSaved }) => {
-      const stateKey = ['collection-state', access.userId];
-      const collectionKey = ['collection', access.userId];
-
-      await queryClient.cancelQueries({ queryKey: stateKey });
-      await queryClient.cancelQueries({ queryKey: collectionKey });
-
-      const previousState = queryClient.getQueryData<CollectionState>(stateKey);
-      const previousCollection = queryClient.getQueryData<UserCollection>(collectionKey);
-
-      queryClient.setQueryData<CollectionState>(stateKey, (current) => {
-        const currentIds = current?.trackIds ?? [];
-
-        return {
-          trackIds: isSaved
-            ? currentIds.filter((id) => id !== track.id)
-            : currentIds.includes(track.id)
-              ? currentIds
-              : [track.id, ...currentIds],
-        };
+    onSuccess: (data) => {
+      queryClient.setQueryData<CollectionState>(['collection-state'], {
+        trackIds: data.newTracks.map((t) => t.id),
       });
-
-      queryClient.setQueryData<UserCollection | undefined>(collectionKey, (current) => {
-        if (!current) {
-          return current;
-        }
-
-        if (isSaved) {
-          const nextTracks = current.tracks.filter((item) => item.id !== track.id);
-
-          return {
-            ...current,
-            trackCount: nextTracks.length,
-            tracks: nextTracks,
-          };
-        }
-
-        const existing = current.tracks.find((item) => item.id === track.id);
-        const nextTrack = existing ?? { ...track, savedAt: new Date().toISOString() };
-
-        return {
-          ...current,
-          trackCount: existing ? current.tracks.length : current.tracks.length + 1,
-          tracks: existing
-            ? current.tracks.map((item) => (item.id === track.id ? nextTrack : item))
-            : [nextTrack, ...current.tracks],
-        };
+      queryClient.setQueryData<UserCollection>(['collection'], {
+        id: 'local-collection',
+        title: 'Личная коллекция',
+        userId: 'local-user',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        trackCount: data.newTracks.length,
+        tracks: data.newTracks,
       });
-
-      return {
-        previousState,
-        previousCollection,
-      };
-    },
-    onError: (_error, _variables, context) => {
-      if (context?.previousState) {
-        queryClient.setQueryData(['collection-state', access.userId], context.previousState);
-      }
-
-      if (context?.previousCollection) {
-        queryClient.setQueryData(['collection', access.userId], context.previousCollection);
-      }
-    },
-    onSettled: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['collection-state', access.userId] });
-      await queryClient.invalidateQueries({ queryKey: ['collection', access.userId] });
     },
   });
 }
