@@ -3,7 +3,7 @@
 import Link from 'next/link';
 
 import { usePathname } from 'next/navigation';
-import { Disc3, Heart, Music2, Sparkles, UserRound, Waves } from 'lucide-react';
+import { Disc3, Heart, Music2, Baby, UserRound, Waves } from 'lucide-react';
 import { useAccessState } from '@/app/components/providers/AccessProvider';
 
 const navItems = [
@@ -24,7 +24,7 @@ export default function Header() {
         <div className="flex items-center justify-between gap-4">
           <Link href="/tracks" className="brand-lockup">
             <div className="brand-lockup__mark">
-              <Sparkles className="h-5 w-5" />
+              <Baby className="h-5 w-5" />
             </div>
             <div className="min-w-0">
               <div className="brand-lockup__eyebrow">music archive</div>

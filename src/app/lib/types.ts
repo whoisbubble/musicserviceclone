@@ -114,4 +114,5 @@ export interface PlaylistFilterState {
   search: string;
   genres: number[];
   page: number;
+  sort?: 'date_desc' | 'date_asc' | 'tracks_desc' | 'tracks_asc';
 }

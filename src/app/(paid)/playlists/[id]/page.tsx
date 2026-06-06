@@ -29,6 +29,7 @@ export default function PlaylistDetailPage() {
   const [playlist, setPlaylist] = useState<PlaylistDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [downloading, setDownloading] = useState(false);
+  const [downloadProgress, setDownloadProgress] = useState<{ status: string; progress: number; total: number } | null>(null);
   const [legacyMessage, setLegacyMessage] = useState<string | null>(null);
 
   const sampleTracks = playlist?.tracks ?? [];
@@ -75,17 +76,63 @@ export default function PlaylistDetailPage() {
     window.open(archiveUrl, '_blank');
   };
 
-  const handleDownloadAll = () => {
+  const handleDownloadAll = async () => {
     if (!sampleTracks.length) return;
 
     setDownloading(true);
-    // Отправляем пользователя на скачивание архива
-    window.location.href = `/api/playlists/download?id=${playlistId}`;
-    
-    // Сбрасываем статус через небольшую задержку
-    setTimeout(() => {
+    setDownloadProgress({ status: 'starting', progress: 0, total: 0 });
+
+    try {
+      const res = await fetch('/api/playlists/download', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: playlistId }),
+      });
+
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        alert(errorData.error || 'Ошибка при запуске скачивания');
+        setDownloading(false);
+        setDownloadProgress(null);
+        return;
+      }
+
+      const { jobId } = await res.json();
+
+      // Начинаем пуллинг статуса
+      const interval = setInterval(async () => {
+        try {
+          const statusRes = await fetch(`/api/playlists/download?action=status&jobId=${jobId}`);
+          if (statusRes.ok) {
+            const statusData = await statusRes.json();
+            
+            if (statusData.status === 'error') {
+              clearInterval(interval);
+              alert(`Ошибка при скачивании: ${statusData.error}`);
+              setDownloading(false);
+              setDownloadProgress(null);
+            } else if (statusData.status === 'ready') {
+              clearInterval(interval);
+              setDownloadProgress({ status: 'ready', progress: statusData.total, total: statusData.total });
+              window.location.href = `/api/playlists/download?jobId=${jobId}`;
+              setTimeout(() => {
+                setDownloading(false);
+                setDownloadProgress(null);
+              }, 3000);
+            } else {
+              setDownloadProgress(statusData);
+            }
+          }
+        } catch (err) {
+          console.error('Polling error', err);
+        }
+      }, 2000);
+
+    } catch (err) {
+      alert('Ошибка при запуске скачивания');
       setDownloading(false);
-    }, 2000);
+      setDownloadProgress(null);
+    }
   };
 
   if (!access.hasAccess) {
@@ -119,11 +166,23 @@ export default function PlaylistDetailPage() {
           <button
             onClick={handleDownloadAll}
             disabled={downloading || !sampleTracks.length}
-            className="primary-button"
+            className="primary-button relative overflow-hidden"
             title="Скачать весь плейлист архивом"
           >
-            <Download className="h-4 w-4" />
-            {downloading ? 'Подготовка...' : `Скачать ZIP (${sampleTracks.length})`}
+            <Download className="h-4 w-4 relative z-10" />
+            <span className="relative z-10">
+              {downloading 
+                ? (downloadProgress?.status === 'zipping' 
+                    ? 'Архивируем...' 
+                    : `Скачиваем (${downloadProgress?.progress || 0}/${downloadProgress?.total || '?'})`)
+                : `Скачать ZIP (${playlist?.count || sampleTracks.length})`}
+            </span>
+            {downloading && downloadProgress && downloadProgress.total > 0 && (
+              <div 
+                className="absolute left-0 top-0 bottom-0 bg-white/20 z-0 transition-all duration-500 ease-out" 
+                style={{ width: `${(downloadProgress.progress / downloadProgress.total) * 100}%` }}
+              />
+            )}
           </button>
         </div>
       </div>

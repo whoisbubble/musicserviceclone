@@ -18,13 +18,12 @@ export default function CollectionToggleButton({
 
   const isSaved = data?.trackIds.includes(track.id) ?? false;
   const isPending = mutation.isPending && mutation.variables?.track.id === track.id;
-
   return (
     <button
       type="button"
       disabled={isPending}
       onClick={() => mutation.mutate({ track, isSaved })}
-      className={compact ? 'collection-button collection-button--ghost' : 'collection-button'}
+      className={compact ? 'collection-button collection-button--ghost className="secondary-button !px-3 !py-1.5 !text-xs !rounded-lg"' : 'collection-button className="secondary-button !px-3 !py-1.5 !text-xs !rounded-lg"'}
       aria-pressed={isSaved}
     >
       <Heart className={`h-4 w-4 ${isSaved ? 'fill-current' : ''}`} />

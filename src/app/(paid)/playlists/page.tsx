@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { Disc3, Sparkles } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Disc3, Sparkles, DatabaseZap } from 'lucide-react';
 import { usePlaylists } from '@/app/hooks/usePlaylists';
 import { useGenres } from '@/app/hooks/useGenres';
 import type { PlaylistFilterState } from '@/app/lib/types';
@@ -22,6 +22,44 @@ export default function PlaylistsPage() {
     genres: [],
     page: 1,
   });
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [syncStatus, setSyncStatus] = useState({ currentId: 0, maxId: 0, addedOrUpdated: 0 });
+
+  useEffect(() => {
+    const checkStatus = async () => {
+      try {
+        const res = await fetch('/api/playlists/db?action=status');
+        if (res.ok) {
+          const data = await res.json();
+          if (data.isSyncing) {
+            setIsSyncing(true);
+            setSyncStatus(data);
+          }
+        }
+      } catch (err) {}
+    };
+    checkStatus();
+  }, []);
+
+  useEffect(() => {
+    let interval: NodeJS.Timeout;
+    if (isSyncing) {
+      interval = setInterval(async () => {
+        try {
+          const res = await fetch('/api/playlists/db?action=status');
+          if (res.ok) {
+            const data = await res.json();
+            setSyncStatus(data);
+            if (!data.isSyncing) {
+              setIsSyncing(false);
+              window.location.reload();
+            }
+          }
+        } catch (err) {}
+      }, 2000);
+    }
+    return () => clearInterval(interval);
+  }, [isSyncing]);
 
   const { data, isLoading, error } = usePlaylists(filters);
   const { data: genres = [] } = useGenres();
@@ -49,6 +87,22 @@ export default function PlaylistsPage() {
       : [...filters.genres, genreId];
 
     setFilters((prev) => ({ ...prev, genres: newGenres, page: 1 }));
+  };
+
+  const handleUpdateDb = async () => {
+    try {
+      setIsSyncing(true);
+      const res = await fetch('/api/playlists/db', { method: 'POST' });
+      if (res.ok || res.status === 400) {
+        // 400 means already syncing
+      } else {
+        alert('Ошибка при запуске обновления базы плейлистов.');
+        setIsSyncing(false);
+      }
+    } catch (err) {
+      alert('Ошибка соединения при запуске обновления.');
+      setIsSyncing(false);
+    }
   };
 
   return (
@@ -104,11 +158,42 @@ export default function PlaylistsPage() {
         </div>
       </section>
 
-      <SearchBar
-        onSearch={handleSearch}
-        initialValue={filters.search}
-        placeholder="Например: afro, warm up, peak time, vocal edits..."
-      />
+      <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
+        <div className="flex-1 w-full">
+          <SearchBar
+            onSearch={handleSearch}
+            initialValue={filters.search}
+            placeholder="Например: afro, warm up, peak time, vocal edits..."
+          />
+        </div>
+        
+        <select
+          value={filters.sort || ''}
+          onChange={(e) => setFilters(prev => ({ ...prev, sort: e.target.value as PlaylistFilterState['sort'], page: 1 }))}
+          className="secondary-button px-4 py-[14px] text-sm outline-none appearance-none cursor-pointer bg-transparent border border-[var(--border-color)] text-white h-[48px] rounded-full"
+        >
+          <option value="">По умолчанию (Новые)</option>
+          <option value="date_desc">Сначала обновленные</option>
+          <option value="date_asc">Сначала старые</option>
+          <option value="tracks_desc">Больше треков</option>
+          <option value="tracks_asc">Меньше треков</option>
+        </select>
+
+        <button
+          onClick={handleUpdateDb}
+          disabled={isSyncing}
+          className="secondary-button flex items-center gap-2 whitespace-nowrap px-4 py-[14px] text-sm font-medium h-[48px] rounded-full"
+        >
+          <DatabaseZap className="h-4 w-4" />
+          {isSyncing ? `Обновление... (${syncStatus.currentId}/${syncStatus.maxId || '?'})` : 'Обновить базу'}
+        </button>
+      </div>
+      
+      {isSyncing && (
+        <div className="text-sm text-[var(--accent-strong)] animate-pulse">
+          Идет парсинг плейлистов... Сохранено/обновлено: {syncStatus.addedOrUpdated}. Пожалуйста, не закрывайте страницу, по завершении страница обновится автоматически.
+        </div>
+      )}
 
       {isLoading && <Loader />}
 

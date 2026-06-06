@@ -47,3 +47,5 @@ dev.db
 prisma/dev.db
 .env*
 
+
+data/

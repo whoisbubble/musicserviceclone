@@ -3,7 +3,7 @@
 import Link from 'next/link';
 
 import { usePathname } from 'next/navigation';
-import { Disc3, Heart, Music2, Sparkles, Waves } from 'lucide-react';
+import { Disc3, Heart, Music2, Baby, Waves } from 'lucide-react';
 import { useAccessState } from '@/app/components/providers/AccessProvider';
 
 const navItems = [
@@ -18,26 +18,16 @@ export default function Sidebar() {
   const access = useAccessState();
 
   return (
-    <aside className="hidden min-h-screen w-[290px] shrink-0 border-r border-white/6 bg-[rgba(5,8,15,0.8)] px-5 py-6 backdrop-blur-2xl xl:flex xl:flex-col">
+    <aside className="hidden min-h-screen w-[290px] shrink-0 px-5 py-6 xl:flex xl:flex-col">
       <Link href="/tracks" className="brand-lockup">
         <div className="brand-lockup__mark">
-          <Sparkles className="h-5 w-5" />
+          <Baby className="h-5 w-5" />
         </div>
         <div className="min-w-0">
           <div className="brand-lockup__eyebrow">music archive</div>
           <div className="truncate text-lg font-semibold text-white">BOSTONCREW.RU</div>
         </div>
       </Link>
-
-      <div className="hero-panel mt-8 p-5">
-        <p className="section-kicker">club access</p>
-        <h2 className="mt-3 text-2xl font-semibold text-white">
-          Каталог, чарты и личные сохранёнки в одном месте
-        </h2>
-        <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">
-          Интерфейс собран под быстрый серфинг по трекам: посмотреть, послушать, сохранить и вернуться позже.
-        </p>
-      </div>
 
       <nav className="mt-8 space-y-2">
         {navItems.map((item) => {

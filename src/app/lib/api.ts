@@ -1,4 +1,4 @@
-﻿import axios from 'axios';
+import axios from 'axios';
 import { TracksResponse, ChartItem, PlaylistsApiResponse, Genre } from './types';
 
 const PROXY_BASE = '/api/proxy';
@@ -111,21 +111,25 @@ export const api = {
     page?: number;
     query?: string;
     genre?: number[];
+    sort?: string;
     user_playlist?: boolean;
   }) {
     const searchParams = new URLSearchParams();
-    searchParams.append('path', 'playlists/');
 
     if (params.page) searchParams.append('page', params.page.toString());
     if (params.query) searchParams.append('query', params.query);
     if (params.genre?.length) {
       params.genre.forEach((g) => searchParams.append('genre', g.toString()));
     }
+    if (params.sort) {
+      searchParams.append('sort', params.sort);
+    }
+    // user_playlist is not currently handled by the local db, but we can append it if needed
     if (params.user_playlist) {
       searchParams.append('user_playlist', 'true');
     }
 
-    const url = `${PROXY_BASE}?${searchParams.toString()}`;
+    const url = `/api/playlists/db?${searchParams.toString()}`;
     const response = await axios.get<PlaylistsApiResponse>(url);
 
     return {

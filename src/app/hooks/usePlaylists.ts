@@ -10,6 +10,7 @@ export function usePlaylists(filters: PlaylistFilterState) {
         page: filters.page,
         query: filters.search || undefined,
         genre: filters.genres.length ? filters.genres : undefined,
+        sort: filters.sort,
       }),
   });
 }
