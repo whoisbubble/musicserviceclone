@@ -3,18 +3,12 @@
 import { createContext, useContext } from 'react';
 
 export type AccessState = {
-  userId: string | null;
-  email: string | null;
   hasAccess: boolean;
-  accessUntil: string | null;
   isAuthenticated: boolean;
 };
 
 const AccessContext = createContext<AccessState>({
-  userId: null,
-  email: null,
   hasAccess: false,
-  accessUntil: null,
   isAuthenticated: false,
 });
 

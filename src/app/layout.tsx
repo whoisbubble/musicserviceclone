@@ -23,10 +23,7 @@ export default async function RootLayout({
 }) {
   const access = await getUserAccess();
   const accessState = {
-    userId: access.userId,
-    email: access.email,
     hasAccess: access.hasAccess,
-    accessUntil: access.accessUntil ? access.accessUntil.toISOString() : null,
     isAuthenticated: access.isAuthenticated,
   };
 

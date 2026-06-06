@@ -1,11 +1,11 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { CollectionState, Track, UserCollection } from '@/app/lib/types';
+import type { CollectionState, Track, UserCollection, CollectionTrackRecord } from '@/app/lib/types';
 
 const STORAGE_KEY = 'bostoncrew_collection';
 
-function getLocalCollection(): Track[] {
+function getLocalCollection(): CollectionTrackRecord[] {
   if (typeof window === 'undefined') return [];
   try {
     const item = localStorage.getItem(STORAGE_KEY);
@@ -16,7 +16,7 @@ function getLocalCollection(): Track[] {
   }
 }
 
-function saveLocalCollection(tracks: Track[]) {
+function saveLocalCollection(tracks: CollectionTrackRecord[]) {
   if (typeof window === 'undefined') return;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(tracks));
@@ -26,9 +26,9 @@ function saveLocalCollection(tracks: Track[]) {
 }
 
 export function useCollectionState() {
-  return useQuery<CollectionState>({
+  return useQuery({
     queryKey: ['collection-state'],
-    queryFn: async () => {
+    queryFn: async (): Promise<CollectionState> => {
       const tracks = getLocalCollection();
       return {
         trackIds: tracks.map((t) => t.id),
@@ -38,15 +38,13 @@ export function useCollectionState() {
 }
 
 export function useCollection() {
-  return useQuery<UserCollection>({
+  return useQuery({
     queryKey: ['collection'],
-    queryFn: async () => {
+    queryFn: async (): Promise<UserCollection> => {
       const tracks = getLocalCollection();
       return {
         id: 'local-collection',
         title: 'Личная коллекция',
-        userId: 'local-user',
-        createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
         trackCount: tracks.length,
         tracks: tracks,
@@ -61,12 +59,12 @@ export function useToggleCollectionTrack() {
   return useMutation({
     mutationFn: async ({ track, isSaved }: { track: Track; isSaved: boolean }) => {
       const tracks = getLocalCollection();
-      let newTracks: Track[];
+      let newTracks: CollectionTrackRecord[];
       
       if (isSaved) {
         newTracks = tracks.filter((t) => t.id !== track.id);
       } else {
-        newTracks = [{ ...track, savedAt: new Date().toISOString() }, ...tracks];
+        newTracks = [{ ...track, savedAt: new Date().toISOString() } as CollectionTrackRecord, ...tracks];
       }
       
       saveLocalCollection(newTracks);
@@ -79,8 +77,6 @@ export function useToggleCollectionTrack() {
       queryClient.setQueryData<UserCollection>(['collection'], {
         id: 'local-collection',
         title: 'Личная коллекция',
-        userId: 'local-user',
-        createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
         trackCount: data.newTracks.length,
         tracks: data.newTracks,
