@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@tanstack/react-query": "^5.90.21",
+    "archiver": "^8.0.0",
     "axios": "^1.13.5",
     "kojioka": "^2.1.0",
     "lucide-react": "^0.563.0",

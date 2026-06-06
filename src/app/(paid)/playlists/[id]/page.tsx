@@ -75,21 +75,17 @@ export default function PlaylistDetailPage() {
     window.open(archiveUrl, '_blank');
   };
 
-  const handleDownloadAll = async () => {
+  const handleDownloadAll = () => {
     if (!sampleTracks.length) return;
 
     setDownloading(true);
-    try {
-      for (const track of sampleTracks) {
-        const audioId = track.audios?.[0]?.audio_id;
-        if (!audioId) continue;
-
-        window.open(api.getTrackDownloadUrl(audioId), '_blank');
-        await new Promise((resolve) => setTimeout(resolve, 300));
-      }
-    } finally {
+    // Отправляем пользователя на скачивание архива
+    window.location.href = `/api/playlists/download?id=${playlistId}`;
+    
+    // Сбрасываем статус через небольшую задержку
+    setTimeout(() => {
       setDownloading(false);
-    }
+    }, 2000);
   };
 
   if (!access.hasAccess) {
@@ -124,29 +120,13 @@ export default function PlaylistDetailPage() {
             onClick={handleDownloadAll}
             disabled={downloading || !sampleTracks.length}
             className="primary-button"
-            title="Скачать треки"
+            title="Скачать весь плейлист архивом"
           >
             <Download className="h-4 w-4" />
-            {downloading ? 'Скачивание...' : `Треки (${sampleTracks.length})`}
-          </button>
-
-          <button
-            onClick={handleLegacyMethod}
-            className="secondary-button"
-            title="Старый метод генерации ссылки"
-          >
-            <FileQuestion className="h-4 w-4" />
-            Архивный метод
+            {downloading ? 'Подготовка...' : `Скачать ZIP (${sampleTracks.length})`}
           </button>
         </div>
       </div>
-
-      {legacyMessage && (
-        <div className="panel-card p-4 text-sm text-[var(--text-muted)]">
-          <p className="font-semibold text-white">Архивный метод</p>
-          <p className="mt-2 break-all">{legacyMessage}</p>
-        </div>
-      )}
 
       <section className="hero-panel p-6 md:p-8">
         <div className="grid gap-6 xl:grid-cols-[1.05fr_0.95fr]">
