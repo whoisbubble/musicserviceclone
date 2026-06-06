@@ -1,8 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { Readable, PassThrough } from 'stream';
 
-// Fix for Turbopack: archiver is a CommonJS module
-const archiver = require('archiver');
+// Bypass Turbopack static analysis to use native Node.js require
+const getArchiver = () => {
+  if (typeof window === 'undefined') {
+    // eslint-disable-next-line no-eval
+    return eval('require')('archiver');
+  }
+  return null;
+};
 
 const MUZVIZOR_API = 'https://muzvizor.com/api/v1';
 const MUZVIZOR_ORIGIN = 'https://muzvizor.com';
@@ -110,11 +116,8 @@ export async function GET(request: NextRequest) {
     const tracks = playlistData.tracks || [];
     const playlistTitle = playlistData.title || `Playlist_${id}`;
 
-    // 2. Настраиваем archiver
-    const archiverModule = require('archiver');
-    const archive = typeof archiverModule === 'function' 
-      ? archiverModule('zip', { zlib: { level: 0 } }) 
-      : (archiverModule.default || archiverModule.create)('zip', { zlib: { level: 0 } });
+    const archiver = getArchiver();
+    const archive = archiver('zip', { zlib: { level: 0 } });
 
     const passThrough = new PassThrough();
     archive.pipe(passThrough);
