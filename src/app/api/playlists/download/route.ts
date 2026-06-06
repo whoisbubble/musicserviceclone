@@ -111,7 +111,10 @@ export async function GET(request: NextRequest) {
     const playlistTitle = playlistData.title || `Playlist_${id}`;
 
     // 2. Настраиваем archiver
-    const archive = archiver('zip', {
+    const archiverModule = require('archiver');
+    const createArchive = typeof archiverModule === 'function' ? archiverModule : archiverModule.default || archiverModule.create;
+    
+    const archive = createArchive('zip', {
       zlib: { level: 0 }, // level 0 - без сжатия (просто упаковка mp3, так как mp3 уже сжаты, это ускоряет процесс)
     });
 
@@ -163,8 +166,16 @@ export async function GET(request: NextRequest) {
     })();
 
     // 4. Отдаем поток клиенту
-    const webStream = Readable.toWeb(passThrough);
-    
+    const webStream = new ReadableStream({
+      start(controller) {
+        passThrough.on('data', (chunk) => controller.enqueue(chunk));
+        passThrough.on('end', () => controller.close());
+        passThrough.on('error', (err) => controller.error(err));
+      },
+      cancel() {
+        passThrough.destroy();
+      }
+    });
     // Формируем безопасное имя файла для Content-Disposition
     const safeTitle = encodeURIComponent(playlistTitle.replace(/[/\\?%*:|"<>]/g, ''));
     
@@ -178,9 +189,9 @@ export async function GET(request: NextRequest) {
       },
     });
 
-  } catch (error) {
+  } catch (error: any) {
     activeDownloads--;
     console.error('Playlist download error:', error);
-    return NextResponse.json({ error: 'Failed to download playlist' }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to download playlist', details: error?.message || String(error) }, { status: 500 });
   }
 }
