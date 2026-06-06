@@ -89,9 +89,10 @@ export async function syncPlaylistsInBackground() {
       if (countRes.ok) {
         const countData = await countRes.json();
         if (countData.count) {
-          maxCount = countData.count;
+          // Пользователь попросил проверять до 3000, так как реальных id больше, чем api отдает в count
+          maxCount = Math.max(countData.count, 3000);
           syncProgress.maxId = maxCount;
-          console.log(`[PlaylistDB] Fetched total count from API: ${maxCount}`);
+          console.log(`[PlaylistDB] Fetched total count from API: ${countData.count}, but using maxCount: ${maxCount}`);
         }
       }
     } catch (err) {
