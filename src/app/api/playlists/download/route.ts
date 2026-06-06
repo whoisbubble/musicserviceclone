@@ -112,18 +112,16 @@ export async function GET(request: NextRequest) {
 
     // 2. Настраиваем archiver
     const archiverModule = require('archiver');
-    const createArchive = typeof archiverModule === 'function' ? archiverModule : archiverModule.default || archiverModule.create;
-    
-    const archive = createArchive('zip', {
-      zlib: { level: 0 }, // level 0 - без сжатия (просто упаковка mp3, так как mp3 уже сжаты, это ускоряет процесс)
-    });
+    const archive = typeof archiverModule === 'function' 
+      ? archiverModule('zip', { zlib: { level: 0 } }) 
+      : (archiverModule.default || archiverModule.create)('zip', { zlib: { level: 0 } });
 
     const passThrough = new PassThrough();
     archive.pipe(passThrough);
 
     // 3. Запускаем фоновый процесс сборки архива
     // Важно: мы не ждем окончания `archive.finalize()`, чтобы сразу начать отдавать поток клиенту
-    (async () => {
+    const buildArchive = async () => {
       try {
         for (let i = 0; i < tracks.length; i++) {
           const track = tracks[i];
@@ -163,7 +161,9 @@ export async function GET(request: NextRequest) {
         // Уменьшаем счетчик по завершении стрима
         activeDownloads--;
       }
-    })();
+    };
+    
+    buildArchive();
 
     // 4. Отдаем поток клиенту
     const webStream = new ReadableStream({
