@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import archiver from 'archiver';
 import { Readable, PassThrough } from 'stream';
+
+// Fix for Turbopack: archiver is a CommonJS module
+const archiver = require('archiver');
 
 const MUZVIZOR_API = 'https://muzvizor.com/api/v1';
 const MUZVIZOR_ORIGIN = 'https://muzvizor.com';
