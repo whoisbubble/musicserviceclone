@@ -1,67 +1,68 @@
 'use client';
 
-import { Playlist } from '@/app/lib/types';
-import { ListMusic, Calendar, Lock, Eye } from 'lucide-react';
-import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { CalendarDays, Eye, ListMusic } from 'lucide-react';
+import type { Playlist } from '@/app/lib/types';
 
 interface PlaylistCardProps {
   playlist: Playlist;
 }
 
 export default function PlaylistCard({ playlist }: PlaylistCardProps) {
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('ru-RU', {
+  const formatDate = (dateString: string) =>
+    new Date(dateString).toLocaleDateString('ru-RU', {
       year: 'numeric',
       month: 'long',
-      day: 'numeric'
+      day: 'numeric',
     });
-  };
 
   return (
-    <Link href={`/playlists/${playlist.id}`}>
-      <div className="bg-white rounded-xl border hover:shadow-lg transition overflow-hidden cursor-pointer">
-        {/* Обложка */}
+    <Link href={`/playlists/${playlist.id}`} className="group block">
+      <article className="panel-card h-full overflow-hidden">
         {playlist.thumbnail ? (
-          <div className="aspect-video relative bg-gray-100">
+          <div className="relative aspect-[16/10] overflow-hidden">
             <Image
               src={playlist.thumbnail}
               alt={playlist.title}
               fill
-              className="object-cover"
+              className="object-cover transition duration-300 group-hover:scale-[1.04]"
             />
-            <div className="absolute inset-0 bg-black/0 hover:bg-black/20 transition flex items-center justify-center">
-              <Eye className="w-8 h-8 text-white opacity-0 hover:opacity-100 transition" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+            <div className="absolute right-4 top-4 rounded-full border border-white/12 bg-black/30 px-3 py-1 text-xs uppercase tracking-[0.18em] text-white/80">
+              playlist
             </div>
           </div>
         ) : (
-          <div className="aspect-video bg-gradient-to-br from-purple-100 to-pink-100 flex items-center justify-center">
-            <ListMusic className="w-12 h-12 text-purple-400" />
+          <div className="flex aspect-[16/10] items-center justify-center bg-[radial-gradient(circle_at_top_left,rgba(255,122,61,.28),transparent_35%),linear-gradient(135deg,rgba(255,255,255,.09),rgba(255,255,255,.03))]">
+            <ListMusic className="h-12 w-12 text-[var(--accent-strong)]" />
           </div>
         )}
-        
-        <div className="p-4 space-y-3">
-          <h3 className="font-semibold text-lg line-clamp-2">
-            {playlist.title}
-          </h3>
-          
-          <p className="text-sm text-gray-600 line-clamp-2">
-            {playlist.description || 'Нет описания'}
-          </p>
-          
-          <div className="flex items-center gap-4 text-xs text-gray-500">
-            <span className="flex items-center gap-1">
-              <ListMusic className="w-3 h-3" />
+
+        <div className="space-y-4 p-5">
+          <div>
+            <h3 className="clamp-2 text-xl font-semibold text-white">{playlist.title}</h3>
+            <p className="clamp-2 mt-2 text-sm leading-6 text-[var(--text-muted)]">
+              {playlist.description || 'Подборка без описания'}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 text-xs uppercase tracking-[0.16em] text-[var(--text-soft)]">
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/8 bg-black/15 px-3 py-2">
+              <ListMusic className="h-3.5 w-3.5" />
               {playlist.count} треков
             </span>
-            <span className="flex items-center gap-1">
-              <Calendar className="w-3 h-3" />
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/8 bg-black/15 px-3 py-2">
+              <CalendarDays className="h-3.5 w-3.5" />
               {formatDate(playlist.date_updated)}
+            </span>
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/8 bg-black/15 px-3 py-2">
+              <Eye className="h-3.5 w-3.5" />
+              открыть
             </span>
           </div>
         </div>
-      </div>
+      </article>
     </Link>
   );
 }

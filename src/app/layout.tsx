@@ -1,50 +1,37 @@
 import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
-import './globals.css';
-import Header from '@/app/components/layout/Header';
-import Footer from '@/app/components/layout/Footer';
 import QueryProvider from '@/app/components/providers/QueryProvider';
-import UpdateNotice from './components/ui/UpdateNotice';
-
-const inter = Inter({ subsets: ['latin', 'cyrillic'] });
+import AppShell from '@/app/components/layout/AppShell';
+import { getUserAccess } from '@/app/lib/access';
+import './globals.css';
 
 export const metadata: Metadata = {
   title: 'BOSTONCREW.RU',
-  description: 'Поиск треков, чарты, плейлисты',
-  keywords: 'поиск музыки, muzvizor ,скачать mp3, музыка по жанрам, треки онлайн, музыкальная библиотека',
+  description:
+    'Музыкальный архив с треками, чартами, плейлистами и личной коллекцией для диджеев и селекторов.',
+  keywords: 'музыкальный архив, треки, чарты, плейлисты, коллекция, dj, mp3',
   openGraph: {
-    title: 'Поиск музыки - скачать MP3 бесплатно',
-    description: 'Тысячи треков для прослушивания и скачивания',
+    title: 'BOSTONCREW.RU',
+    description: 'Треки, чарты, плейлисты и личная коллекция в одном музыкальном интерфейсе.',
     type: 'website',
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const access = await getUserAccess();
+  const accessState = {
+    hasAccess: access.hasAccess,
+    isAuthenticated: access.isAuthenticated,
+  };
+
   return (
     <html lang="ru">
-      <body className={inter.className}>
+      <body>
         <QueryProvider>
-          <div className="min-h-screen flex flex-col">
-            <Header />
-            <main className="flex-1 container mx-auto px-4 py-8">
-              
-
-            {/* Уведомление об обновлениях */}
-            <UpdateNotice 
-              message="🎉 Добавлена возможность скачивать плейлисты архивом! Нажимай «Попробовать скачать» на странице плейлиста."
-              storageKey="update-notice-v2" // Новая версия = покажется снова
-            />
-
-
-
-              {children}
-            </main>
-            <Footer />
-          </div>
+          <AppShell accessState={accessState}>{children}</AppShell>
         </QueryProvider>
       </body>
     </html>

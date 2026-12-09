@@ -1,30 +1,31 @@
-'use client';
+﻿'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 
 interface UpdateNoticeProps {
-  message: string;        // Текст уведомления
-  storageKey?: string;    // Ключ для localStorage (по умолчанию 'update-notice-shown')
+  message: string;
+  storageKey?: string;
 }
 
-export default function UpdateNotice({ 
-  message, 
-  storageKey = 'update-notice-shown' 
+export default function UpdateNotice({
+  message,
+  storageKey = 'update-notice-shown',
 }: UpdateNoticeProps) {
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
-    // Проверяем, видел ли пользователь это уведомление
     const hasSeen = localStorage.getItem(storageKey);
+
     if (!hasSeen) {
-      // Показываем только если не видел
-      setIsVisible(true);
+      const timer = window.setTimeout(() => setIsVisible(true), 0);
+      return () => window.clearTimeout(timer);
     }
+
+    return undefined;
   }, [storageKey]);
 
   const handleClose = () => {
-    // Сохраняем в localStorage, что пользователь видел уведомление
     localStorage.setItem(storageKey, 'true');
     setIsVisible(false);
   };
@@ -48,3 +49,4 @@ export default function UpdateNotice({
     </div>
   );
 }
+

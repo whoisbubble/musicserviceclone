@@ -41,3 +41,11 @@ yarn-error.log*
 next-env.d.ts
 
 # .env.local
+/src/generated/prisma
+
+dev.db
+prisma/dev.db
+.env*
+
+
+data/

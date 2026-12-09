@@ -1,8 +1,9 @@
 // app/events/page.tsx
 'use client';
 
-import Link from 'next/link';
 import { Download } from 'lucide-react';
+import PremiumNotice from '@/app/components/ui/PremiumNotice';
+import { useAccessState } from '@/app/components/providers/AccessProvider';
 
 // Список твоих плейлистов
 const PLAYLISTS = [
@@ -246,13 +247,24 @@ const groupedPlaylists = PLAYLISTS.reduce((acc, playlist) => {
 }, {} as Record<string, typeof PLAYLISTS>);
 
 export default function EventsPage() {
+  const access = useAccessState();
+
+  if (!access.hasAccess) {
+    return (
+      <PremiumNotice
+        title="Архивы доступны по подписке"
+        description="Здесь лежат прямые архивы, тематические подборки и дополнительные материалы. Бесплатный режим сюда не открывает доступ."
+      />
+    );
+  }
+
   return (
     <div className="space-y-8">
       {/* Шапка */}
       <div>
-        <h1 className="text-3xl font-bold mb-2">Мои скачанные плейлисты</h1>
+        <h1 className="text-3xl font-bold mb-2">Ссылки на некоторые плейлисты</h1>
         <p className="text-gray-600">
-          Здесь собраны плейлисты, которые я нашёл и скачал напрямую
+          Здесь собраны некоторые плейлисты, которые скорее всего могут скачаться(не гарантированно)
         </p>
       </div>
 

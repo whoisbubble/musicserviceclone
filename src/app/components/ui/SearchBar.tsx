@@ -1,7 +1,7 @@
 'use client';
 
-import { Search } from 'lucide-react';
 import { useState } from 'react';
+import { Search } from 'lucide-react';
 
 interface SearchBarProps {
   onSearch: (query: string) => void;
@@ -9,34 +9,46 @@ interface SearchBarProps {
   placeholder?: string;
 }
 
-export default function SearchBar({ 
-  onSearch, 
-  initialValue = '', 
-  placeholder = 'Поиск...' 
+export default function SearchBar({
+  onSearch,
+  initialValue = '',
+  placeholder = 'поиск...',
 }: SearchBarProps) {
   const [query, setQuery] = useState(initialValue);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
     onSearch(query);
   };
 
   return (
-    <form onSubmit={handleSubmit} className="w-full">
-      <div className="relative">
-        <input
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={placeholder}
-          className="w-full px-4 py-3 pl-12 pr-4 text-lg border rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500"
-        />
-        <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
-        <button
-          type="submit"
-          className="absolute right-2 top-1/2 transform -translate-y-1/2 px-4 py-1.5 bg-purple-600 text-white rounded-lg text-sm hover:bg-purple-700 transition"
-        >
-          Найти
+    <form onSubmit={handleSubmit} className="panel-card w-full p-4 md:p-5">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="section-kicker">search console</p>
+          <p className="mt-1 text-sm text-[var(--text-soft)]">
+            Найдите трек по названию, артисту или быстрому запросу.
+          </p>
+        </div>
+        <div className="rounded-full border border-white/10 px-3 py-1 text-xs uppercase tracking-[0.18em] text-[var(--text-soft)]">
+          instant query
+        </div>
+      </div>
+
+      <div className="grid gap-3 md:grid-cols-[1fr_auto]">
+        <label className="flex items-center gap-3 rounded-[1.35rem] border border-white/10 bg-white/5 px-4 py-3">
+          <Search className="h-5 w-5 shrink-0 text-[var(--accent-strong)]" />
+          <input
+            type="text"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={placeholder}
+            className="w-full border-0 bg-transparent p-0 shadow-none"
+          />
+        </label>
+
+        <button type="submit" className="primary-button min-w-[154px]">
+          Искать
         </button>
       </div>
     </form>

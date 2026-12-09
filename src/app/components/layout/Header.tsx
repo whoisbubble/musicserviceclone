@@ -1,143 +1,55 @@
 'use client';
 
 import Link from 'next/link';
+
 import { usePathname } from 'next/navigation';
-import { useState, useEffect } from 'react';
-import { Disc, Search, BarChart3, ListMusic, Heart, Beef, BadgeRussianRuble, DownloadIcon, SearchIcon, SearchSlash, Menu, X } from 'lucide-react';
-import { DONATE_URL } from '@/app/lib/constants';
+import { ListMusic, Bookmark, Headphones, Radio, User, Flame } from 'lucide-react';
+import { useAccessState } from '@/app/components/providers/AccessProvider';
+
+const navItems = [
+  { href: '/tracks', label: 'Треки', icon: Headphones },
+  { href: '/chart', label: 'Чарты', icon: Flame },
+  { href: '/playlists', label: 'Плейлисты', icon: ListMusic },
+  { href: '/collection', label: 'Коллекция', icon: Bookmark },
+  { href: '/account', label: 'Кабинет', icon: User },
+];
 
 export default function Header() {
   const pathname = usePathname();
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
+  const access = useAccessState();
 
-  // Определяем мобильное устройство
-  useEffect(() => {
-    const checkMobile = () => {
-      setIsMobile(window.innerWidth < 768);
-    };
-    
-    checkMobile();
-    window.addEventListener('resize', checkMobile);
-    
-    return () => window.removeEventListener('resize', checkMobile);
-  }, []);
-
-  const navItems = [
-    { href: '/tracks', label: 'Поиск треков', icon: Search },
-    { href: '/chart', label: 'Чарт', icon: BarChart3 },
-    { href: '/playlists', label: 'Плейлисты', icon: ListMusic },
-    { href: '/events', label: 'Event', icon: DownloadIcon },
-    { href: '/mussearch', label: 'MusSearch', icon: SearchSlash },
-  ];
-
-  // Мобильная версия (бургер-меню)
-  if (isMobile) {
-    return (
-      <header className="border-b bg-white sticky top-0 z-50">
-        <div className="container mx-auto px-4 py-3">
-          <div className="flex items-center justify-between">
-            <Link href="/tracks" className="flex items-center gap-2">
-              <Beef className="w-7 h-7 text-purple-600" />
-              <span className="text-lg font-black tracking-tight truncate max-w-[150px]">
-                BOSTONCREW.RU
-              </span>
-            </Link>
-
-            <div className="flex items-center gap-2">
-              {/* Кнопка доната (всегда видна) */}
-              <a
-                href={DONATE_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-1 px-3 py-2 bg-pink-50 text-pink-600 rounded-lg hover:bg-pink-100 transition"
-              >
-                <BadgeRussianRuble className="w-4 h-4" />
-              </a>
-
-              {/* Бургер-меню */}
-              <button
-                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg"
-              >
-                {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-              </button>
-            </div>
-          </div>
-
-          {/* Выпадающее меню */}
-          {isMobileMenuOpen && (
-            <nav className="absolute left-0 right-0 top-full bg-white border-b shadow-lg p-4 space-y-2">
-              {navItems.map((item) => {
-                const Icon = item.icon;
-                const isActive = pathname === item.href;
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setIsMobileMenuOpen(false)}
-                    className={`flex items-center gap-3 px-4 py-3 rounded-lg transition w-full
-                      ${isActive 
-                        ? 'bg-purple-100 text-purple-700' 
-                        : 'text-gray-600 hover:bg-gray-100'
-                      }`}
-                  >
-                    <Icon className="w-5 h-5" />
-                    <span className="text-base font-medium">{item.label}</span>
-                  </Link>
-                );
-              })}
-            </nav>
-          )}
-        </div>
-      </header>
-    );
-  }
-
-  // Десктопная версия (все кнопки с текстом)
   return (
-    <header className="border-b bg-white sticky top-0 z-50">
-      <div className="container mx-auto px-4 py-3">
-        <div className="flex items-center justify-between">
-          <Link href="/tracks" className="flex items-center gap-2">
-            <Beef className="w-7 h-7 text-purple-600" />
-            <span className="text-xl font-black tracking-tight">
-              BOSTONCREW.RU
-            </span>
+    <header className="sticky top-0 z-40 border-b border-white/6 bg-[rgba(4,7,13,0.82)] backdrop-blur-2xl xl:hidden">
+      <div className="mx-auto w-full max-w-7xl px-4 py-4 md:px-6">
+        <div className="flex items-center justify-between gap-4">
+          <Link href="/tracks" className="brand-lockup">
+            <div className="brand-lockup__mark">
+              <Radio className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="truncate text-base font-bold text-white">BOSTONCREW</div>
+            </div>
           </Link>
 
-          <nav className="flex items-center gap-1">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = pathname === item.href;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-lg transition
-                    ${isActive 
-                      ? 'bg-purple-100 text-purple-700' 
-                      : 'text-gray-600 hover:bg-gray-100'
-                    }`}
-                >
-                  <Icon className="w-4 h-4" />
-                  <span className="text-sm font-medium hidden sm:inline">
-                    {item.label}
-                  </span>
-                </Link>
-              );
-            })}
-            
-            <a
-              href={DONATE_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-2 px-4 py-2 ml-2 bg-pink-50 text-pink-600 rounded-lg hover:bg-pink-100 transition"
-            >
-              <BadgeRussianRuble className="w-4 h-4" />
-              <span className="text-sm font-medium hidden sm:inline">Бабки</span>
-            </a>
-          </nav>
+
+        </div>
+
+        <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
+
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`mobile-nav-chip ${isActive ? 'mobile-nav-chip--active' : ''}`}
+              >
+                <Icon className="h-4 w-4 shrink-0" />
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
         </div>
       </div>
     </header>
