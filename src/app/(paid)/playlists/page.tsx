@@ -174,18 +174,19 @@ function PlaylistsContent() {
         </select>
 
         <button
-          disabled={true}
-          className="secondary-button flex items-center gap-2 whitespace-nowrap px-4 py-[14px] text-sm font-medium h-[48px] rounded-full opacity-50 cursor-not-allowed"
-          title="Обновление базы временно недоступно"
+          onClick={handleUpdateDb}
+          disabled={isSyncing}
+          className={`secondary-button flex items-center gap-2 whitespace-nowrap px-4 py-[14px] text-sm font-medium h-[48px] rounded-full ${isSyncing ? 'opacity-50 cursor-wait' : ''}`}
+          title="Обновить базу плейлистов"
         >
-          <DatabaseZap className="h-4 w-4" />
-          Обновить базу
+          <DatabaseZap className={`h-4 w-4 ${isSyncing ? 'animate-spin' : ''}`} />
+          {isSyncing ? 'Синхронизация...' : 'Обновить базу'}
         </button>
       </div>
       
       {isSyncing && (
         <div className="text-sm text-[var(--accent-strong)] animate-pulse">
-          Идет парсинг плейлистов... Сохранено/обновлено: {syncStatus.addedOrUpdated}. Пожалуйста, не закрывайте страницу, по завершении страница обновится автоматически.
+          Проверка новых плейлистов... (ID: {syncStatus.currentId || '...'}). Добавлено/обновлено: {syncStatus.addedOrUpdated}. По завершении страница обновится автоматически.
         </div>
       )}
 

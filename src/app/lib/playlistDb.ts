@@ -6,7 +6,7 @@ const DB_PATH = path.join(process.cwd(), 'data', 'playlists.json');
 const MUZVIZOR_API = 'https://muzvizor.com/api/v1';
 
 let isSyncing = false;
-let syncProgress = {
+const syncProgress = {
   currentId: 1,
   maxId: 5000,
   consecutiveErrors: 0,
@@ -50,24 +50,22 @@ function saveLocalPlaylists(playlists: Playlist[]) {
   }
 }
 
-export async function syncPlaylistsInBackground() {
+export async function syncPlaylistsInBackground(options: { full?: boolean } = {}) {
   if (isSyncing) return;
   isSyncing = true;
 
   try {
     const existing = getLocalPlaylists() || [];
-    // Для оптимизации можем сделать мапу существующих id
-    const existingIds = new Set(existing.map((p) => p.id));
+    const maxExistingId = existing.length > 0 ? Math.max(...existing.map((p) => p.id)) : 0;
     
-    // Находим максимальный ID, чтобы от него отталкиваться, или начинаем с 1
-    let startId = existing.length > 0 ? Math.max(...Array.from(existingIds)) : 1;
-    
-    // Если мы хотим полностью проверить с 1:
-    // startId = 1;
+    const isFullSync = options.full || existing.length === 0;
+    let startId = isFullSync ? 1 : Math.max(1, maxExistingId - 5);
 
     let addedOrUpdated = 0;
-    
     syncProgress.addedOrUpdated = 0;
+    syncProgress.consecutiveErrors = 0;
+    syncProgress.currentId = startId;
+
     const token = process.env.MUZVIZOR_TOKEN || '';
 
     const headers: HeadersInit = {
@@ -80,29 +78,25 @@ export async function syncPlaylistsInBackground() {
       headers.Cookie = `token=${token}`;
     }
 
-    console.log('[PlaylistDB] Starting sync...');
+    console.log(`[PlaylistDB] Starting sync (mode: ${isFullSync ? 'full' : 'incremental'}, startId: ${startId}, maxExistingId: ${maxExistingId})...`);
 
-    // Запрашиваем актуальный count с токеном
-    let maxCount = 5000;
+    let maxCount = isFullSync ? 5000 : maxExistingId + 200;
     try {
       const countRes = await fetch(`${MUZVIZOR_API}/playlists/`, { headers, cache: 'no-store' });
       if (countRes.ok) {
         const countData = await countRes.json();
         if (countData.count) {
-          // Пользователь попросил проверять до 3000, так как реальных id больше, чем api отдает в count
-          maxCount = Math.max(countData.count, 3000);
-          syncProgress.maxId = maxCount;
-          console.log(`[PlaylistDB] Fetched total count from API: ${countData.count}, but using maxCount: ${maxCount}`);
+          maxCount = isFullSync ? Math.max(countData.count, 3000) : Math.max(maxExistingId + 100, countData.count);
+          console.log(`[PlaylistDB] Fetched total count from API: ${countData.count}, target max: ${maxCount}`);
         }
       }
     } catch (err) {
       console.error('[PlaylistDB] Error fetching total count:', err);
     }
 
-    // startId уже был объявлен выше (let startId = existing.length > 0 ? ...)
-    // Поэтому просто переназначаем его, чтобы начать с 1 для полного обхода, как вы просили.
-    startId = 1;
-    syncProgress.currentId = startId;
+    syncProgress.maxId = maxCount;
+
+    const MAX_CONSECUTIVE_ERRORS = isFullSync ? 100 : 40;
 
     while (startId <= maxCount) {
       try {
@@ -149,22 +143,31 @@ export async function syncPlaylistsInBackground() {
         syncProgress.consecutiveErrors++;
       }
 
+      // Если в инкрементальном режиме мы вышли за пределы известного максимального ID
+      // и получили много 404 подряд — значит, новых плейлистов больше нет
+      if (!isFullSync && startId > maxExistingId && syncProgress.consecutiveErrors >= MAX_CONSECUTIVE_ERRORS) {
+        console.log(`[PlaylistDB] Reached ${syncProgress.consecutiveErrors} consecutive 404s after maxExistingId (${maxExistingId}). Ending incremental sync at ID ${startId}.`);
+        break;
+      }
+
       startId++;
       syncProgress.currentId = startId;
       
-      // Каждые 50 успешных/обработанных записей сохраняем промежуточный результат
-      if (startId % 50 === 0 && addedOrUpdated > 0) {
+      // Каждые 20 обработанных записей сохраняем промежуточный результат при наличии изменений
+      if (startId % 20 === 0 && addedOrUpdated > 0) {
         saveLocalPlaylists(existing);
         console.log(`[PlaylistDB] Synced up to ID ${startId}, saved state.`);
       }
 
       // Небольшая задержка, чтобы не положить API
-      await new Promise((r) => setTimeout(r, 100));
+      await new Promise((r) => setTimeout(r, 80));
     }
 
     // Финальное сохранение
-    saveLocalPlaylists(existing);
-    console.log('[PlaylistDB] Sync complete.');
+    if (addedOrUpdated > 0 || existing.length === 0) {
+      saveLocalPlaylists(existing);
+    }
+    console.log(`[PlaylistDB] Sync complete. Added/Updated: ${addedOrUpdated} playlists.`);
   } catch (err) {
     console.error('[PlaylistDB] Critical error in sync task:', err);
   } finally {

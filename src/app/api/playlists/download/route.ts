@@ -119,6 +119,7 @@ export async function POST(request: NextRequest) {
 async function processJob(jobId: string, playlistId: string) {
   const job = jobs.get(jobId);
   if (!job) return;
+  const activeJob = job;
 
   try {
     const playlistResponse = await fetch(`${MUZVIZOR_API}/playlists/${playlistId}/?limit=1000`, {
@@ -135,51 +136,65 @@ async function processJob(jobId: string, playlistId: string) {
     let playlistTitle = playlistData.title || `Playlist_${playlistId}`;
     playlistTitle = playlistTitle.replace(/[/\\?%*:|"<>]/g, '_');
     
-    job.playlistTitle = playlistTitle;
-    job.total = tracks.length;
-    job.status = 'downloading';
+    activeJob.playlistTitle = playlistTitle;
+    activeJob.total = tracks.length;
+    activeJob.status = 'downloading';
 
-    fs.mkdirSync(job.tempDir!, { recursive: true });
+    fs.mkdirSync(activeJob.tempDir!, { recursive: true });
 
-    let trackIndex = 1;
-    for (const track of tracks) {
-      const audioId = track.audios?.[0]?.audio_id;
-      if (!audioId) {
-        job.progress++;
-        continue;
+    const CONCURRENCY = 10;
+    const queue = tracks.map((track: any, index: number) => ({ track, index: index + 1 }));
+
+    async function processQueue() {
+      while (queue.length > 0) {
+        const queueItem = queue.shift();
+        if (!queueItem) break;
+        
+        const { track, index: trackIndex } = queueItem;
+        
+        const audioId = track.audios?.[0]?.audio_id;
+        if (!audioId) {
+          activeJob.progress++;
+          continue;
+        }
+
+        try {
+          const artist = (track.artist || 'Unknown Artist').replace(/[/\\?%*:|"<>]/g, '_');
+          const title = (track.title || 'Unknown Title').replace(/[/\\?%*:|"<>]/g, '_');
+          const trackNumber = String(trackIndex).padStart(3, '0');
+          const fileName = `${trackNumber} - ${artist} - ${title}.mp3`;
+          const trackPath = path.join(activeJob.tempDir!, fileName);
+
+          const playbackUrl = await resolveFullPlaybackUrl(audioId);
+          if (!playbackUrl) {
+            continue;
+          }
+
+          const streamResponse = await fetch(playbackUrl.toString(), {
+            method: 'GET',
+            headers: getStreamHeaders(),
+            cache: 'no-store',
+            redirect: 'follow',
+            signal: AbortSignal.timeout(60000),
+          });
+
+          if (!streamResponse.ok || !streamResponse.body) {
+            continue;
+          }
+
+          const nodeReadable = Readable.fromWeb(streamResponse.body as any);
+          const writeStream = fs.createWriteStream(trackPath);
+          await pipeline(nodeReadable, writeStream);
+        } catch (e) {
+          console.error('Error downloading track', e);
+        } finally {
+          activeJob.progress++;
+        }
       }
-
-      const artist = (track.artist || 'Unknown Artist').replace(/[/\\?%*:|"<>]/g, '_');
-      const title = (track.title || 'Unknown Title').replace(/[/\\?%*:|"<>]/g, '_');
-      const trackNumber = String(trackIndex).padStart(3, '0');
-      const fileName = `${trackNumber} - ${artist} - ${title}.mp3`;
-      const trackPath = path.join(job.tempDir!, fileName);
-      trackIndex++;
-
-      const playbackUrl = await resolveFullPlaybackUrl(audioId);
-      if (!playbackUrl) {
-        job.progress++;
-        continue;
-      }
-
-      const streamResponse = await fetch(playbackUrl.toString(), {
-        method: 'GET',
-        headers: getStreamHeaders(),
-        cache: 'no-store',
-        redirect: 'follow',
-      });
-
-      if (!streamResponse.ok || !streamResponse.body) {
-        job.progress++;
-        continue;
-      }
-
-      const nodeReadable = Readable.fromWeb(streamResponse.body as any);
-      const writeStream = fs.createWriteStream(trackPath);
-      await pipeline(nodeReadable, writeStream);
-
-      job.progress++;
     }
+
+    const workers = Array.from({ length: CONCURRENCY }, () => processQueue());
+    await Promise.all(workers);
 
     job.status = 'zipping';
 

@@ -13,6 +13,7 @@ export default function ChartPage() {
   const access = useAccessState();
   const [period, setPeriod] = useState<'month' | 'week'>('month');
   const [downloading, setDownloading] = useState(false);
+  const [downloadProgress, setDownloadProgress] = useState<{ status: string; progress: number; total: number } | null>(null);
   const { data: chartItems, isLoading, error } = useChart(period);
 
   if (!access.hasAccess) {
@@ -34,16 +35,63 @@ export default function ChartPage() {
     if (!chartItems?.length) return;
 
     setDownloading(true);
-    try {
-      for (const item of chartItems) {
-        const audioId = item.track.audios[0]?.audio_id;
-        if (!audioId) continue;
+    setDownloadProgress({ status: 'starting', progress: 0, total: 0 });
 
-        window.open(api.getTrackDownloadUrl(audioId), '_blank');
-        await new Promise((resolve) => setTimeout(resolve, 500));
+    try {
+      const res = await fetch('/api/charts/download', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ period }),
+      });
+
+      if (!res.ok) {
+        const errData = await res.json();
+        alert(errData.error || 'Ошибка при запуске скачивания');
+        setDownloading(false);
+        setDownloadProgress(null);
+        return;
       }
-    } finally {
+
+      const { jobId } = await res.json();
+
+      const checkStatus = async () => {
+        try {
+          const statusRes = await fetch(`/api/charts/download?action=status&jobId=${jobId}`);
+          if (!statusRes.ok) throw new Error('Status check failed');
+          
+          const statusData = await statusRes.json();
+          
+          if (statusData.status === 'error') {
+            alert('Ошибка при сборке архива: ' + statusData.error);
+            setDownloading(false);
+            setDownloadProgress(null);
+            return;
+          }
+          
+          if (statusData.status === 'ready') {
+            setDownloadProgress({ status: 'ready', progress: statusData.total, total: statusData.total });
+            window.location.href = `/api/charts/download?jobId=${jobId}`;
+            setTimeout(() => {
+              setDownloading(false);
+              setDownloadProgress(null);
+            }, 3000);
+            return;
+          }
+          
+          setDownloadProgress(statusData);
+          setTimeout(checkStatus, 2000);
+        } catch (e) {
+          console.error(e);
+          setTimeout(checkStatus, 2000);
+        }
+      };
+
+      checkStatus();
+    } catch (e) {
+      console.error(e);
+      alert('Ошибка при скачивании');
       setDownloading(false);
+      setDownloadProgress(null);
     }
   };
 
@@ -88,17 +136,29 @@ export default function ChartPage() {
             <p className="text-xs uppercase tracking-[0.2em] text-[var(--text-soft)]">bulk actions</p>
             <h2 className="mt-4 text-2xl font-semibold text-white">Скачать весь чарт одним проходом</h2>
             <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">
-              Кнопка пройдёт по трекам сверху вниз и откроет скачивание по очереди.
+              Скачайте все треки одним ZIP-архивом.
             </p>
 
             {chartItems && chartItems.length > 0 && (
               <button
                 onClick={handleDownloadAll}
                 disabled={downloading}
-                className="primary-button mt-5"
+                className="primary-button mt-5 relative overflow-hidden"
               >
-                <Download className="h-4 w-4" />
-                {downloading ? 'Подготавливаем...' : 'Скачать всё'}
+                <Download className="h-4 w-4 relative z-10" />
+                <span className="relative z-10">
+                  {downloading 
+                    ? (downloadProgress?.status === 'zipping' 
+                        ? 'Архивируем...' 
+                        : `Скачиваем (${downloadProgress?.progress || 0}/${downloadProgress?.total || '?'})`)
+                    : 'Скачать всё ZIP-архивом'}
+                </span>
+                {downloading && downloadProgress && downloadProgress.total > 0 && (
+                  <div 
+                    className="absolute inset-0 bg-white/20 transition-all duration-300"
+                    style={{ width: `${(downloadProgress.progress / downloadProgress.total) * 100}%` }}
+                  />
+                )}
               </button>
             )}
           </div>

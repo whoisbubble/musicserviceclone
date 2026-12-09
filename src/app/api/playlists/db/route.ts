@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
   const genresParam = searchParams.getAll('genre'); // genre=1&genre=2...
   
   // Достаём БД
-  let playlists = getLocalPlaylists();
+  const playlists = getLocalPlaylists();
 
   if (!playlists) {
     return NextResponse.json({
@@ -75,13 +75,16 @@ export async function GET(request: NextRequest) {
   });
 }
 
-export async function POST() {
+export async function POST(request: NextRequest) {
   const status = getSyncStatus();
   if (status.isSyncing) {
     return NextResponse.json({ message: 'Синхронизация уже идет', status }, { status: 400 });
   }
 
-  // Принудительный запуск синхронизации
-  syncPlaylistsInBackground();
+  const searchParams = request.nextUrl.searchParams;
+  const full = searchParams.get('full') === 'true';
+
+  // Принудительный запуск синхронизации (по умолчанию инкрементальный поиск)
+  syncPlaylistsInBackground({ full });
   return NextResponse.json({ message: 'Синхронизация запущена в фоновом режиме.' });
 }
