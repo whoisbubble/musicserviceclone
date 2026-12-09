@@ -29,7 +29,7 @@ export const api = {
       bpm_max?: number;
       onlyHits?: boolean;
       onlyTop?: boolean;
-    } = {}
+    } = {},
   ) {
     const searchParams = new URLSearchParams();
     searchParams.append('path', 'tracks');
@@ -63,8 +63,8 @@ export const api = {
     return `/api/public/play?audioId=${encodeURIComponent(audioId)}`;
   },
 
-  getTrackDownloadUrl(audioId: string): string {
-    return `/api/public/play?audioId=${encodeURIComponent(audioId)}&download=1`;
+  getTrackDownloadUrl(audioId: string, name?: string): string {
+    return `/api/public/play?audioId=${encodeURIComponent(audioId)}&download=1${name ? `&name=${encodeURIComponent(name)}` : ''}`;
   },
 
   async getGenres() {
@@ -134,8 +134,8 @@ export const api = {
 
     return {
       count: response.data.count || 0,
+      page: response.data.page,
       results: response.data.result || [],
     };
   },
 };
-

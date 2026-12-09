@@ -9,6 +9,7 @@ export async function getUserAccess() {
 }
 
 export function isAccessActive(accessUntil?: Date | string | null) {
+  void accessUntil;
   return true;
 }
 

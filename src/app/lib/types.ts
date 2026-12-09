@@ -15,6 +15,7 @@ export interface TrackAudio {
     slug: string;
   };
   length: number;
+  length_real?: number;
   download: boolean;
 }
 
@@ -105,8 +106,9 @@ export interface PlaylistsApiResponse {
 
 // ОТВЕТ ДЛЯ НАШЕГО ХУКА (нормализованный)
 export interface PlaylistsResponse {
+  page?: number;
   count: number;
-  results: Playlist[];  // для совместимости с компонентами
+  results: Playlist[]; // для совместимости с компонентами
 }
 
 // ФИЛЬТРЫ ДЛЯ ПЛЕЙЛИСТОВ

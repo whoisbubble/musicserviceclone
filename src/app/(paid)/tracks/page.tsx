@@ -1,117 +1,157 @@
 'use client';
-
+import { Suspense } from 'react';
 import Link from 'next/link';
-import { useState } from 'react';
-import { Disc3, Heart, Sparkles, Waves } from 'lucide-react';
+import { ArrowUpRight, Play } from 'lucide-react';
 import SearchBar from '@/app/components/ui/SearchBar';
 import TrackFilters from '@/app/components/tracks/TrackFilters';
-import TrackCard from '@/app/components/tracks/TrackCard';
+import TrackCard, { TrackTableHead } from '@/app/components/tracks/TrackCard';
 import Pagination from '@/app/components/ui/Pagination';
 import Loader from '@/app/components/ui/Loader';
-import { useAccessState } from '@/app/components/providers/AccessProvider';
 import { useTracks } from '@/app/hooks/useTracks';
+import { useLibraryParams } from '@/app/hooks/useLibraryParams';
+import { usePlayer } from '@/app/components/providers/PlayerProvider';
 import type { TrackFilterState } from '@/app/lib/types';
-
-const ITEMS_PER_PAGE = 50;
-
-const initialFilters: TrackFilterState = {
-  search: '',
-  stage: [],
-  genres: [],
-  bpmMin: 0,
-  bpmMax: 0,
-  key: [],
-  language: [],
-  hits: false,
-  top: false,
-  page: 1,
-};
-
-const quickSearches = ['house', 'afro', 'latin', 'edit', 'female vocal', 'drum and bass'];
-
-export default function TracksPage() {
-  const access = useAccessState();
-  const [filters, setFilters] = useState<TrackFilterState>(initialFilters);
-  const { data, isLoading, error } = useTracks(filters);
-
-  const totalPages = data ? Math.ceil(data.count / ITEMS_PER_PAGE) : 0;
-
-  const handleSearch = (query: string) => {
-    setFilters((prev) => ({ ...prev, search: query, page: 1 }));
+function TracksContent() {
+  const { params, update } = useLibraryParams();
+  const player = usePlayer();
+  const filters: TrackFilterState = {
+    search: params.get('q') || '',
+    stage: params.getAll('stage'),
+    genres: params.getAll('genre').map(Number),
+    bpmMin: Number(params.get('min')) || 0,
+    bpmMax: Number(params.get('max')) || 0,
+    key: params.getAll('key'),
+    language: params.getAll('lang'),
+    hits: params.get('tab') === 'hits',
+    top: params.get('tab') === 'top',
+    page: Math.max(1, Number(params.get('page')) || 1),
   };
-
-  const handleFilterChange = (newFilters: Partial<TrackFilterState>) => {
-    setFilters((prev) => ({ ...prev, ...newFilters, page: 1 }));
-  };
-
+  const { data, isLoading, isFetching, error, refetch } = useTracks(filters);
+  const tracks = data?.tracks || [];
+  const pages = Math.ceil((data?.count || 0) / 50);
+  function change(next: Partial<TrackFilterState>) {
+    const values: Record<string, string | number> = { page: 1 };
+    const names: Record<string, string> = {
+      genres: 'genre',
+      stage: 'stage',
+      key: 'key',
+      language: 'lang',
+      bpmMin: 'min',
+      bpmMax: 'max',
+    };
+    for (const [key, value] of Object.entries(next))
+      values[names[key] || key] = Array.isArray(value) ? value.join(',') : String(value || '');
+    update(values);
+  }
   return (
-    <div className="space-y-7">
-      <section className="hero-panel p-6 md:p-8">
-        <div className="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
-          <div>
-            <p className="section-kicker">bostoncrew archive</p>
-            <h1 className="mt-3 text-4xl font-semibold tracking-[-0.04em] text-white md:text-6xl">
-              Каталог для быстрых решений по сету
-            </h1>
-            <p className="mt-4 max-w-3xl text-sm leading-7 text-[var(--text-muted)] md:text-base">
-              Ищите треки по артисту, настроению, BPM и ключу, слушайте предпрослушку и складывайте лучшие находки в личную коллекцию.
-            </p>
-
-            <div className="mt-6 flex flex-wrap gap-2">
-              {quickSearches.map((term) => (
-                <button
-                  key={term}
-                  onClick={() => handleSearch(term)}
-                  className="secondary-button px-4 py-3 text-sm"
-                >
-                  {term}
-                </button>
-              ))}
-            </div>
-          </div>
-
-
+    <div className="library-page">
+      <div className="page-heading">
+        <div>
+          <h1>
+            Обзор музыки<span className="heading-dot">.</span>
+          </h1>
+          <p>Найди звук. Собери свой сет.</p>
         </div>
-      </section>
-
+        <Link href="/playlists" className="text-button">
+          Готовые подборки
+          <ArrowUpRight size={17} />
+        </Link>
+      </div>
       <SearchBar
-        onSearch={handleSearch}
+        onSearch={(q) => update({ q, page: 1 })}
         initialValue={filters.search}
-        placeholder="Например: artist, title, vocal house, afro remix..."
+        placeholder="Поиск по треку или исполнителю…"
       />
-
-      <TrackFilters filters={filters} onChange={handleFilterChange} />
-
-      {data && (
-        <div className="flex flex-wrap items-center justify-between gap-3 px-1">
-          <div className="text-sm text-[var(--text-muted)]">Найдено треков: {data.count}</div>
-          <div className="text-xs uppercase tracking-[0.18em] text-[var(--text-soft)]">
-            page {filters.page} / {Math.max(totalPages, 1)}
+      <div className="catalog-tabs" aria-label="Раздел каталога">
+        {[
+          { id: '', label: 'Новые поступления' },
+          { id: 'top', label: 'В топе' },
+          { id: 'hits', label: 'Хиты' },
+        ].map((tab) => (
+          <button
+            key={tab.id}
+            aria-pressed={(params.get('tab') || '') === tab.id}
+            onClick={() => update({ tab: tab.id, page: 1 })}
+          >
+            {tab.label}
+          </button>
+        ))}
+        <span className="catalog-count" aria-live="polite">
+          {isFetching ? 'Обновляем…' : data ? `${data.count.toLocaleString('ru-RU')} треков` : ''}
+        </span>
+      </div>
+      <TrackFilters filters={filters} onChange={change} />
+      <div className="list-toolbar">
+        <span>
+          {filters.search ? `Результаты: «${filters.search}»` : 'Треки для твоего следующего сета'}
+        </span>
+        <button
+          className="text-button"
+          disabled={!tracks.length}
+          onClick={() => player.play(tracks[0], tracks)}
+        >
+          <Play size={14} />
+          Слушать список
+        </button>
+      </div>
+      {error && (
+        <div className="error-state" role="alert">
+          <div>
+            <strong>Не удалось загрузить треки</strong>
+            <p>Поиск и фильтры сохранены. Попробуйте ещё раз.</p>
           </div>
+          <button className="secondary-button" onClick={() => refetch()}>
+            Повторить
+          </button>
         </div>
       )}
-
-      <div className="space-y-4">
-        {isLoading && <Loader />}
-
-        {error && <div className="empty-state text-[var(--danger)]">Ошибка загрузки каталога.</div>}
-
-        {data?.tracks?.length === 0 && !isLoading && (
-          <div className="empty-state">Ничего не найдено. Попробуйте другой запрос или ослабьте фильтры.</div>
-        )}
-
-        {data?.tracks?.map((track) => (
-          <TrackCard key={track.id} track={track} />
-        ))}
-      </div>
-
-      {data && data.count > ITEMS_PER_PAGE && (
+      {isLoading ? (
+        <Loader />
+      ) : (
+        <div className="track-table">
+          <TrackTableHead />
+          {tracks.map((track, i) => (
+            <TrackCard
+              key={track.id}
+              track={track}
+              queue={tracks}
+              index={(filters.page - 1) * 50 + i}
+            />
+          ))}
+        </div>
+      )}
+      {!isLoading && !error && !tracks.length && (
+        <div className="empty-state">
+          <h2>Пока ничего не нашлось</h2>
+          <p>Измените запрос или уберите часть фильтров.</p>
+          <button
+            className="secondary-button"
+            onClick={() => window.history.pushState(null, '', '/tracks')}
+          >
+            Очистить фильтры
+          </button>
+        </div>
+      )}
+      {pages > 1 && (
         <Pagination
           currentPage={filters.page}
-          totalPages={totalPages}
-          onPageChange={(page) => setFilters((prev) => ({ ...prev, page }))}
+          totalPages={pages}
+          onPageChange={(page) => {
+            update({ page });
+            document.getElementById('main-content')?.scrollIntoView();
+          }}
         />
       )}
+      <p className="catalog-hint">
+        Пробел — пауза / воспроизведение. Поиск и фильтры сохраняются в адресе страницы.
+      </p>
     </div>
+  );
+}
+export default function TracksPage() {
+  return (
+    <Suspense fallback={<Loader />}>
+      <TracksContent />
+    </Suspense>
   );
 }

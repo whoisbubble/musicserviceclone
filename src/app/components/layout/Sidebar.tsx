@@ -1,52 +1,75 @@
 'use client';
-
-import Link from 'next/link';
-
+import Link from './LibraryLink';
 import { usePathname } from 'next/navigation';
-import { ListMusic, Bookmark, Headphones, Radio, Flame } from 'lucide-react';
-import { useAccessState } from '@/app/components/providers/AccessProvider';
-
-const navItems = [
-  { href: '/tracks', label: 'Треки', icon: Headphones },
-  { href: '/chart', label: 'Чарты', icon: Flame },
-  { href: '/playlists', label: 'Плейлисты', icon: ListMusic },
-  { href: '/collection', label: 'Коллекция', icon: Bookmark },
+import {
+  AudioLines,
+  Headphones,
+  ChartNoAxesColumnIncreasing,
+  Library,
+  Heart,
+  ArrowUpRight,
+} from 'lucide-react';
+import { useCollectionState } from '@/app/hooks/useCollection';
+import { DONATE_URL } from '@/app/lib/constants';
+export const navigation = [
+  { href: '/tracks', label: 'Обзор музыки', short: 'Музыка', icon: Headphones },
+  { href: '/chart', label: 'Чарты', short: 'Чарты', icon: ChartNoAxesColumnIncreasing },
+  { href: '/playlists', label: 'Плейлисты', short: 'Плейлисты', icon: Library },
+  { href: '/collection', label: 'Моя коллекция', short: 'Коллекция', icon: Heart },
 ];
-
 export default function Sidebar() {
   const pathname = usePathname();
-  const access = useAccessState();
-
+  const { data } = useCollectionState();
   return (
-    <aside className="hidden min-h-screen w-[290px] shrink-0 px-5 py-6 xl:flex xl:flex-col">
-      <Link href="/tracks" className="brand-lockup">
-        <div className="brand-lockup__mark">
-          <Radio className="h-5 w-5" />
-        </div>
-        <div className="min-w-0">
-          <div className="truncate text-lg font-bold text-white">BOSTONCREW</div>
-        </div>
+    <aside className="sidebar">
+      <Link href="/tracks" className="brand">
+        <span className="brand-mark">
+          <AudioLines size={24} />
+        </span>
+        <span>
+          boston<span className="brand-weight">crew</span>
+          <small>Музыка для твоего сета</small>
+        </span>
       </Link>
-
-      <nav className="mt-8 space-y-2">
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
-
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`sidebar-link ${isActive ? 'sidebar-link--active' : ''}`}
-            >
-              <Icon className="h-5 w-5 shrink-0" />
-              <span>{item.label}</span>
-            </Link>
-          );
-        })}
+      <div className="nav-caption">Библиотека</div>
+      <nav aria-label="Основная навигация">
+        {navigation.map(({ href, label, icon: Icon }) => (
+          <Link
+            key={href}
+            href={href}
+            aria-current={pathname === href || pathname.startsWith(href + '/') ? 'page' : undefined}
+            className="nav-link"
+          >
+            <Icon size={20} />
+            <span>{label}</span>
+            {href === '/collection' && Boolean(data?.trackIds.length) && (
+              <small>{data?.trackIds.length}</small>
+            )}
+          </Link>
+        ))}
       </nav>
-
-
+      <div className="sidebar-note">
+        <div className="mini-record" aria-hidden="true" />
+        <h3>
+          Твой следующий
+          <br />
+          любимый трек — здесь.
+        </h3>
+        <p>Слушай. Находи. Собирай своё.</p>
+        <Link href="/playlists">
+          Открыть подборки <ArrowUpRight size={16} />
+        </Link>
+      </div>
+      <a className="support-link" href={DONATE_URL} target="_blank" rel="noreferrer">
+        <Heart size={16} /> Поддержать проект <ArrowUpRight size={14} />
+      </a>
+      <div className="sidebar-bottom">
+        <span className="avatar">BC</span>
+        <div>
+          <strong>Boston Crew</strong>
+          <small>Независимая музыкальная библиотека</small>
+        </div>
+      </div>
     </aside>
   );
 }
