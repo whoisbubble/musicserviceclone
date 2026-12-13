@@ -54,9 +54,30 @@ test.beforeEach(async ({ page }) => {
             },
     });
   });
-  await page.route('**/api/public/play?**', (route) =>
-    route.fulfill({ contentType: 'audio/wav', body: wav(), headers: { 'accept-ranges': 'bytes' } }),
-  );
+  const audio = wav();
+  await page.route('**/api/public/play?**', (route) => {
+    // Chromium can request more bytes after preloading metadata or seeking.
+    // Serve those offsets just like the streaming endpoint.
+    const match = /^bytes=(\d+)-(\d*)$/.exec(route.request().headers().range || '');
+    const start = match ? Number(match[1]) : 0;
+    const end = match?.[2] ? Math.min(Number(match[2]), audio.length - 1) : audio.length - 1;
+    if (start > end) {
+      return route.fulfill({
+        status: 416,
+        headers: { 'Content-Range': `bytes */${audio.length}` },
+      });
+    }
+    return route.fulfill({
+      status: match ? 206 : 200,
+      contentType: 'audio/wav',
+      body: audio.subarray(start, end + 1),
+      headers: {
+        'Accept-Ranges': 'bytes',
+        'Content-Length': String(end - start + 1),
+        ...(match ? { 'Content-Range': `bytes ${start}-${end}/${audio.length}` } : {}),
+      },
+    });
+  });
 });
 test('inverted BPM can be corrected without resetting the search', async ({ page }) => {
   await page.goto('/tracks?q=artist&min=140&max=95');
@@ -171,6 +192,11 @@ test('the legacy player restores its queue without rewriting it during playback 
     };
   });
   await page.getByRole('button', { name: 'Воспроизвести', exact: true }).click();
+  await expect
+    .poll(() =>
+      audio.evaluate((el: HTMLAudioElement) => !el.paused && !el.seeking && el.currentTime > 8),
+    )
+    .toBe(true);
   await page.getByRole('slider', { name: 'Громкость' }).fill('0.33');
   await page.getByRole('slider', { name: 'Позиция воспроизведения' }).fill('12');
   await expect

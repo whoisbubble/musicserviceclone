@@ -8,7 +8,8 @@ export default defineConfig({
   webServer: process.env.TEST_BASE_URL
     ? undefined
     : {
-        command: 'npm run dev -- --port 3000',
+        command: process.env.CI ? 'npm run start -- --port 3000' : 'npm run dev -- --port 3000',
+        env: { PLAYLIST_AUTO_SYNC: 'false' },
         url: 'http://localhost:3000',
         reuseExistingServer: !process.env.CI,
         timeout: 120000,
