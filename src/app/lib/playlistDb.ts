@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { writeJsonAtomic } from './storage';
 import type { Playlist } from './types';
 
 export interface SyncState {
@@ -7,6 +8,11 @@ export interface SyncState {
   nextId: number;
   horizon: number;
   refreshOffset: number;
+  // Optional fields keep pre-existing checkpoints readable.
+  refreshEnd?: number;
+  recentNextId?: number;
+  recentEnd?: number;
+  revision?: number;
   total: number;
   checked: number;
   added: number;
@@ -60,11 +66,6 @@ export function createPlaylistStore(options: Options = {}) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return fallback;
       throw error;
     }
-  }
-  async function writeJson(file: string, value: unknown) {
-    const temporary = `${file}.${process.pid}.tmp`;
-    await fs.writeFile(temporary, JSON.stringify(value), 'utf8');
-    await fs.rename(temporary, file);
   }
   async function getLocalPlaylists(): Promise<Playlist[]> {
     return readJson(dbPath, []);
@@ -154,11 +155,16 @@ export function createPlaylistStore(options: Options = {}) {
     }
     let state: SyncState | undefined;
     let records: Map<number, Playlist> | undefined;
+    let catalogueChanged = false;
     const checkpoint = async () => {
       if (!state || !records) return;
       state.total = records.size;
-      await writeJson(dbPath, [...records.values()]);
-      await writeJson(statePath, state);
+      if (catalogueChanged) {
+        await writeJsonAtomic(dbPath, [...records.values()]);
+        state.revision = (state.revision ?? 0) + 1;
+        catalogueChanged = false;
+      }
+      await writeJsonAtomic(statePath, state);
       const now = new Date();
       await fs.utimes(lockPath, now, now);
     };
@@ -166,11 +172,30 @@ export function createPlaylistStore(options: Options = {}) {
       state = await readJson(statePath, initialState());
       if (!force && state.nextRunAt && Date.parse(state.nextRunAt) > Date.now())
         return { ...state, isSyncing: false };
-      records = new Map((await getLocalPlaylists()).map((item) => [item.id, item]));
+      const cached = await getLocalPlaylists();
+      records = new Map(cached.map((item) => [item.id, item]));
+      catalogueChanged = records.size !== cached.length;
       const maxKnown = Math.max(0, ...records.keys());
-      if (full) {
+      if (full || (state.total > 0 && !records.size)) {
         state.nextId = 1;
         state.horizon = 0;
+        state.lastCompletedAt = null;
+        state.refreshOffset = 0;
+        state.refreshEnd = 0;
+        state.recentNextId = 0;
+        state.recentEnd = 0;
+      }
+      // Recheck the latest known IDs first, even if discovery has moved far ahead.
+      // Both cursors survive restarts, including an error in the middle of this window.
+      const queueRecent = (maxId: number) => {
+        state!.recentNextId = Math.max(1, maxId - 10);
+        state!.recentEnd = Math.min(maxId + Math.min(50, lookahead), state!.nextId - 1);
+      };
+      if (state.lastCompletedAt && state.recentNextId === undefined) {
+        // Legacy checkpoints rewound the cursor after each sweep. The preceding
+        // horizon was already scanned; continue from its first unexamined ID.
+        state.nextId = Math.max(state.nextId, state.horizon - lookahead + 1);
+        queueRecent(maxKnown);
       }
       if (!state.horizon) {
         const info = (await request('playlists/')) as { count?: number } | null;
@@ -188,34 +213,51 @@ export function createPlaylistStore(options: Options = {}) {
         if (value !== null) {
           const item = normalize(value, id);
           const previous = records!.get(id);
-          if (!previous) state!.added++;
-          else if (JSON.stringify(previous) !== JSON.stringify(item)) state!.updated++;
-          records!.set(id, item);
-          state!.horizon = Math.max(state!.horizon, id + lookahead);
+          if (!previous || JSON.stringify(previous) !== JSON.stringify(item)) {
+            if (!previous) state!.added++;
+            else state!.updated++;
+            records!.set(id, item);
+            catalogueChanged = true;
+          }
+          if (!state!.lastCompletedAt) state!.horizon = Math.max(state!.horizon, id + lookahead);
         }
         // 404 is a hole, not proof that the catalogue ends. Retain cached records.
         const now = new Date();
         await fs.utimes(lockPath, now, now);
         await sleep(delayMs);
       };
-      for (let processed = 0; processed < batchSize && state.nextId <= state.horizon; processed++) {
-        await visit(state.nextId);
-        state.nextId++;
+      const firstRecent = state.recentNextId ?? 0;
+      const firstNew = state.nextId;
+      for (let processed = 0; processed < batchSize; processed++) {
+        if (state.recentNextId && state.recentNextId <= (state.recentEnd ?? 0)) {
+          await visit(state.recentNextId);
+          state.recentNextId++;
+        } else if (state.nextId <= state.horizon) {
+          await visit(state.nextId);
+          state.nextId++;
+        } else break;
         state.checked++;
         if (processed % 10 === 9) await checkpoint();
       }
-      const knownIds = [...records.keys()].sort((a, b) => a - b);
-      // Rotate through old records to update changed titles, artwork and counts.
-      for (let i = 0; i < Math.min(5, knownIds.length); i++) {
-        const index = state.refreshOffset % knownIds.length;
-        await visit(knownIds[index]);
-        state.refreshOffset = index + 1;
+      // Revisit old records AND holes. Freeze the end of each rotation so this
+      // cursor eventually wraps even as the frontier grows faster than it moves.
+      if (state.lastCompletedAt) {
+        if (!state.refreshEnd || state.refreshOffset >= state.refreshEnd) {
+          state.refreshEnd = firstNew - 1;
+          state.refreshOffset = 0;
+        }
+        for (let i = 0; i < 10 && state.refreshOffset < state.refreshEnd; i++) {
+          const id = state.refreshOffset + 1;
+          if (id < firstRecent || id > (state.recentEnd ?? 0)) await visit(id);
+          state.refreshOffset = id;
+        }
       }
       if (state.nextId > state.horizon) {
         state.lastCompletedAt = new Date().toISOString();
         state.nextRunAt = new Date(Date.now() + intervalMs).toISOString();
-        // Revisit recent IDs, but grow the frontier every sweep: no permanent cap.
-        state.nextId = Math.max(1, Math.max(0, ...records.keys()) - 10);
+        // Advance only the far frontier. The next sweep checks a fixed number
+        // of new numbers, never all previously empty windows again.
+        queueRecent(Math.max(0, ...records.keys()));
         state.horizon += lookahead;
       } else state.nextRunAt = new Date(Date.now() + 1500).toISOString();
       await checkpoint();
@@ -225,7 +267,7 @@ export function createPlaylistStore(options: Options = {}) {
         state.nextRunAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
         // Never replace an unreadable database with an empty catalogue.
         if (records) await checkpoint();
-        else await writeJson(statePath, state);
+        else await writeJsonAtomic(statePath, state);
       } else throw error;
     } finally {
       await lease.close();

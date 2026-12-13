@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { Download, Play, Pause, LoaderCircle } from 'lucide-react';
 import CollectionToggleButton from '../collection/CollectionToggleButton';
 import { usePlayer, formatTime } from '../providers/PlayerProvider';
-import { api } from '@/app/lib/api';
 import type { Track } from '@/app/lib/types';
 export default function TrackCard({
   track,
@@ -15,8 +14,11 @@ export default function TrackCard({
   index?: number;
 }) {
   const player = usePlayer();
-  const [version, setVersion] = useState(track.audios?.[0]?.audio_id || '');
-  const audio = track.audios?.find((item) => item.audio_id === version);
+  const [selected, setVersion] = useState<string>();
+  const preferred =
+    selected ?? (player.current?.track.id === track.id ? player.current.audioId : undefined);
+  const audio = track.audios?.find((item) => item.audio_id === preferred) ?? track.audios?.[0];
+  const version = audio?.audio_id || '';
   const preview = Boolean(audio?.length_real && audio.length_real < audio.length - 1);
   const active = player.current?.audioId === version && Boolean(version);
   return (
@@ -99,16 +101,14 @@ export default function TrackCard({
       <div className="track-actions">
         <CollectionToggleButton track={track} compact />
         {audio ? (
-          <a
+          <button
             className="icon-button"
-            href={api.getTrackDownloadUrl(version, `${track.artist} - ${track.title}`)}
-            target="_blank"
-            rel="noreferrer"
+            onClick={() => player.download(track, version)}
             aria-label={`Скачать ${preview ? 'превью: ' : ''}${track.title}`}
             title={preview ? 'Скачать превью' : 'Скачать трек'}
           >
             <Download size={18} />
-          </a>
+          </button>
         ) : (
           <span className="icon-button muted">
             <Download size={18} />

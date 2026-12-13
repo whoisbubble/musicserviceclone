@@ -8,6 +8,7 @@ import TrackCard, { TrackTableHead } from '@/app/components/tracks/TrackCard';
 import Pagination from '@/app/components/ui/Pagination';
 import Loader from '@/app/components/ui/Loader';
 import { useTracks } from '@/app/hooks/useTracks';
+import { trackNoun } from '@/app/components/playlists/trackNoun';
 import { useLibraryParams } from '@/app/hooks/useLibraryParams';
 import { usePlayer } from '@/app/components/providers/PlayerProvider';
 import type { TrackFilterState } from '@/app/lib/types';
@@ -27,6 +28,7 @@ function TracksContent() {
     page: Math.max(1, Number(params.get('page')) || 1),
   };
   const { data, isLoading, isFetching, error, refetch } = useTracks(filters);
+  const invertedBpm = filters.bpmMax > 0 && filters.bpmMin > filters.bpmMax;
   const tracks = data?.tracks || [];
   const pages = Math.ceil((data?.count || 0) / 50);
   function change(next: Partial<TrackFilterState>) {
@@ -77,10 +79,25 @@ function TracksContent() {
           </button>
         ))}
         <span className="catalog-count" aria-live="polite">
-          {isFetching ? 'Обновляем…' : data ? `${data.count.toLocaleString('ru-RU')} треков` : ''}
+          {isFetching
+            ? 'Обновляем…'
+            : data
+              ? `${data.count.toLocaleString('ru-RU')} ${trackNoun(data.count)}`
+              : ''}
         </span>
       </div>
       <TrackFilters filters={filters} onChange={change} />
+      {invertedBpm && (
+        <div className="error-state" role="alert">
+          Минимальный BPM выше максимального.
+          <button
+            className="secondary-button"
+            onClick={() => change({ bpmMin: filters.bpmMax, bpmMax: filters.bpmMin })}
+          >
+            Поменять местами
+          </button>
+        </div>
+      )}
       <div className="list-toolbar">
         <span>
           {filters.search ? `Результаты: «${filters.search}»` : 'Треки для твоего следующего сета'}
@@ -120,7 +137,7 @@ function TracksContent() {
           ))}
         </div>
       )}
-      {!isLoading && !error && !tracks.length && (
+      {!invertedBpm && !isLoading && !error && !tracks.length && (
         <div className="empty-state">
           <h2>Пока ничего не нашлось</h2>
           <p>Измените запрос или уберите часть фильтров.</p>

@@ -132,9 +132,6 @@ export default function TrackFilters({
               Не загрузились жанры. Повторить
             </button>
           )}
-          {filters.bpmMin > 0 && filters.bpmMax > 0 && filters.bpmMin > filters.bpmMax && (
-            <p className="field-error">Минимальный BPM должен быть меньше максимального.</p>
-          )}
         </div>
       )}
     </div>

@@ -1,5 +1,5 @@
 'use client';
-import { Suspense } from 'react';
+import { Suspense, useEffect, useRef } from 'react';
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 import { RefreshCw, Check, Radio, List, LayoutGrid } from 'lucide-react';
 import { usePlaylists } from '@/app/hooks/usePlaylists';
@@ -12,6 +12,8 @@ import Pagination from '@/app/components/ui/Pagination';
 import Loader from '@/app/components/ui/Loader';
 import type { PlaylistFilterState } from '@/app/lib/types';
 import type { SyncState } from '@/app/lib/playlistDb';
+type SyncStatus = SyncState & { isSyncing: boolean };
+const statusKey = ['playlist-sync'] as const;
 function PlaylistsContent() {
   const { params, update } = useLibraryParams();
   const client = useQueryClient();
@@ -23,24 +25,37 @@ function PlaylistsContent() {
   };
   const { data, isLoading, error, refetch } = usePlaylists(filters);
   const { data: genres = [] } = useGenres();
-  const status = useQuery<SyncState & { isSyncing: boolean }>({
-    queryKey: ['playlist-sync'],
-    queryFn: async () => {
-      const r = await fetch('/api/playlists/db?action=status');
+  const status = useQuery<SyncStatus>({
+    queryKey: statusKey,
+    staleTime: 0,
+    queryFn: async ({ signal }) => {
+      const r = await fetch('/api/playlists/db?action=status', { signal });
       if (!r.ok) throw new Error('Не удалось проверить обновление');
-      const s = await r.json();
-      void client.invalidateQueries({ queryKey: ['playlists'] });
-      return s;
+      return r.json();
     },
-    refetchInterval: 5000,
+    refetchInterval: ({ state }) => {
+      const next = state.data?.nextRunAt;
+      if (state.error || !next || state.data?.isSyncing) return 5000;
+      return Math.max(5000, Math.min(60_000, Date.parse(next) - Date.now() + 500));
+    },
   });
+  // Progress counters and lock changes do not affect the displayed catalogue.
+  const revision = status.data ? (status.data.revision ?? 0) : undefined;
+  const lastRevision = useRef(revision);
+  useEffect(() => {
+    if (revision === undefined) return;
+    if (lastRevision.current !== undefined && lastRevision.current !== revision) {
+      void client.invalidateQueries({ queryKey: ['playlists'] });
+    }
+    lastRevision.current = revision;
+  }, [client, revision]);
   const sync = useMutation({
     mutationFn: async () => {
       const r = await fetch('/api/playlists/db', { method: 'POST' });
       if (!r.ok) throw new Error('Не удалось начать обновление');
       return r.json();
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: ['playlist-sync'] }),
+    onSuccess: (next: SyncStatus) => client.setQueryData(statusKey, next),
   });
   const working = status.data?.isSyncing || sync.isPending;
   return (

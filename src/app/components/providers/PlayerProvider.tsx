@@ -19,13 +19,35 @@ import {
 import { api } from '@/app/lib/api';
 import type { Track } from '@/app/lib/types';
 import CollectionToggleButton from '../collection/CollectionToggleButton';
+import { downloadMp3 } from './downloadMp3';
 
 type Selection = { track: Track; audioId: string };
+const PLAYER = 'bc-player-v1';
+const QUEUE = 'bc-player-queue-v1';
+const POSITION = 'bc-player-position-v1';
+
+function read(key: string) {
+  try {
+    return JSON.parse(localStorage.getItem(key) || 'null');
+  } catch {
+    return null;
+  }
+}
+
+function save(key: string, value: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* A full or disabled store must not interrupt playback. */
+  }
+}
+
 type PlayerContextValue = {
   current: Selection | null;
   playing: boolean;
   loading: boolean;
   play: (track: Track, queue?: Track[], audioId?: string) => void;
+  download: (track: Track, audioId: string) => void;
   toggle: () => void;
 };
 const PlayerContext = createContext<PlayerContextValue | null>(null);
@@ -47,58 +69,76 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
   const [playing, setPlaying] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [failedDownload, setFailedDownload] = useState<(Selection & { message: string }) | null>(
+    null,
+  );
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(0.75);
+  const [muted, setMuted] = useState(false);
   const [showQueue, setShowQueue] = useState(false);
   const [repeat, setRepeat] = useState(false);
   const [shuffle, setShuffle] = useState(false);
-  const restored = useRef(false);
+  const [restored, setRestored] = useState(false);
   const resumeAt = useRef(0);
   const autoPlay = useRef(false);
-  const snapshot = useRef({ current, queue, volume, repeat, shuffle });
   useEffect(() => {
-    snapshot.current = { current, queue, volume, repeat, shuffle };
-  }, [current, queue, volume, repeat, shuffle]);
+    const saved = read(PLAYER);
+    // Restore browser-only state after hydration, including settings made before playing.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setRestored(true);
+    if (!saved) return;
+    if (Number.isFinite(saved.volume) && saved.volume > 0) setVolume(Math.min(1, saved.volume));
+    setMuted(Boolean(saved.muted) || saved.volume === 0);
+    setRepeat(Boolean(saved.repeat));
+    setShuffle(Boolean(saved.shuffle));
+    if (saved.current?.track?.id && typeof saved.current.audioId === 'string') {
+      setCurrent(saved.current);
+      // Older versions stored the queue and position in the main player record.
+      const tracks = saved.queue ?? read(QUEUE);
+      if (Array.isArray(tracks))
+        setQueue(tracks.filter((track) => track?.id && track.audios?.[0]?.audio_id));
+      const position = read(POSITION);
+      const seconds =
+        saved.time ?? (position?.audioId === saved.current.audioId ? position.time : 0);
+      resumeAt.current = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
+      setTime(resumeAt.current);
+    }
+  }, []);
   useEffect(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem('bc-player-v1') || 'null');
-      if (saved?.current?.track?.id && typeof saved.current.audioId === 'string') {
-        // Restore browser-only state after hydration; the server cannot read localStorage.
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setCurrent(saved.current);
-        setQueue(Array.isArray(saved.queue) ? saved.queue : []);
-        resumeAt.current = Math.max(0, Number(saved.time) || 0);
-        setTime(resumeAt.current);
-        setVolume(Math.max(0, Math.min(1, Number(saved.volume) || 0)));
-        setRepeat(Boolean(saved.repeat));
-        setShuffle(Boolean(saved.shuffle));
-      }
-    } catch {
-      /* Corrupt/blocked storage must not prevent playback. */
-    }
-    restored.current = true;
-    function persist() {
-      if (!restored.current) return;
-      try {
-        localStorage.setItem(
-          'bc-player-v1',
-          JSON.stringify({
-            ...snapshot.current,
-            time: audio.current?.currentTime || resumeAt.current || 0,
-          }),
-        );
-      } catch {
-        /* Storage is optional. */
-      }
-    }
-    const timer = setInterval(persist, 1000);
+    if (restored) save(PLAYER, { current, volume, muted, repeat, shuffle });
+  }, [restored, current, volume, muted, repeat, shuffle]);
+  useEffect(() => {
+    if (restored) save(QUEUE, queue);
+  }, [restored, queue]);
+  useEffect(() => {
+    const element = audio.current;
+    if (!current || !element) return;
+    const { audioId } = current;
+    let last = -1;
+    const persist = () => {
+      const time = resumeAt.current || element.currentTime;
+      if (time === last) return;
+      save(POSITION, { audioId, time });
+      last = time;
+    };
+    persist();
+    const timer = setInterval(() => {
+      if (!element.paused) persist();
+    }, 5000);
+    element.addEventListener('pause', persist);
+    element.addEventListener('seeked', persist);
     window.addEventListener('pagehide', persist);
     return () => {
-      persist();
       clearInterval(timer);
+      element.removeEventListener('pause', persist);
+      element.removeEventListener('seeked', persist);
       window.removeEventListener('pagehide', persist);
     };
+  }, [current]);
+  const download = useCallback((track: Track, audioId: string) => {
+    setFailedDownload(null);
+    downloadMp3(track, audioId, (message) => setFailedDownload({ track, audioId, message }));
   }, []);
   const attempt = useCallback(() => {
     const element = audio.current;
@@ -125,7 +165,10 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
     (track: Track, list?: Track[], audioId?: string) => {
       const selected = audioId || track.audios?.[0]?.audio_id;
       if (!selected) return;
-      if (list) setQueue(list.filter((t) => t.audios?.length));
+      if (list) {
+        const playable = (item: Track) => Boolean(item.audios?.[0]?.audio_id);
+        setQueue(list.every(playable) ? list : list.filter(playable));
+      }
       if (current?.audioId === selected) {
         toggle();
         return;
@@ -155,10 +198,13 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
     if (current && autoPlay.current) attempt();
   }, [current, attempt]);
   useEffect(() => {
-    if (audio.current) audio.current.volume = volume;
-  }, [volume]);
+    if (!audio.current) return;
+    audio.current.muted = muted;
+    audio.current.volume = muted ? 0 : volume;
+  }, [volume, muted]);
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
+      if (event.code === 'Escape') setShowQueue(false);
       const target = event.target as HTMLElement;
       if (
         target.closest('input, textarea, select, button, a, [contenteditable="true"]') ||
@@ -167,7 +213,6 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
         event.metaKey
       )
         return;
-      if (event.code === 'Escape') setShowQueue(false);
       if (event.code === 'Space' && current) {
         event.preventDefault();
         toggle();
@@ -193,7 +238,7 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
     };
   }, [current, attempt, move]);
   return (
-    <PlayerContext.Provider value={{ current, playing, loading, play, toggle }}>
+    <PlayerContext.Provider value={{ current, playing, loading, play, toggle, download }}>
       {children}
       <audio
         ref={audio}
@@ -202,7 +247,10 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
         onPlay={() => setPlaying(true)}
         onPlaying={() => setLoading(false)}
         onWaiting={() => setLoading(true)}
-        onPause={() => setPlaying(false)}
+        onPause={() => {
+          setPlaying(false);
+          setLoading(false);
+        }}
         onTimeUpdate={() => setTime(audio.current?.currentTime || 0)}
         onLoadedMetadata={() => {
           const length = Number.isFinite(audio.current?.duration) ? audio.current!.duration : 0;
@@ -226,14 +274,22 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
         }}
       />
       <section className="player" aria-label="Музыкальный плеер">
-        {error && (
+        {(failedDownload || error) && (
           <div className="player-error" role="alert">
-            {error}
-            <button onClick={attempt}>Повторить</button>
+            <span className="break-words min-w-0">{failedDownload?.message || error}</span>
+            <button
+              onClick={
+                failedDownload
+                  ? () => download(failedDownload.track, failedDownload.audioId)
+                  : attempt
+              }
+            >
+              Повторить
+            </button>
             <button
               className="icon-button"
               aria-label="Закрыть сообщение"
-              onClick={() => setError('')}
+              onClick={() => (failedDownload ? setFailedDownload(null) : setError(''))}
             >
               <X size={16} />
             </button>
@@ -284,7 +340,7 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
             <button
               className="icon-button"
               aria-label="Следующий трек"
-              disabled={!queue.length || (!shuffle && (index < 0 || index >= queue.length - 1))}
+              disabled={queue.length < 2 || (!shuffle && (index < 0 || index >= queue.length - 1))}
               onClick={() => move(1)}
             >
               <SkipForward size={18} />
@@ -320,26 +376,21 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
         </div>
         <div className="player-tools">
           {current && (
-            <a
+            <button
               className="icon-button"
-              href={api.getTrackDownloadUrl(
-                current.audioId,
-                `${current.track.artist} - ${current.track.title}`,
-              )}
-              target="_blank"
-              rel="noreferrer"
+              onClick={() => download(current.track, current.audioId)}
               aria-label="Скачать текущий трек"
               title="Скачать текущий трек"
             >
               <Download size={18} />
-            </a>
+            </button>
           )}
           <button
             className="icon-button"
-            aria-label={volume ? 'Выключить звук' : 'Включить звук'}
-            onClick={() => setVolume(volume ? 0 : 0.75)}
+            aria-label={muted ? 'Включить звук' : 'Выключить звук'}
+            onClick={() => setMuted(!muted)}
           >
-            {volume ? <Volume2 size={18} /> : <VolumeX size={18} />}
+            {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
           </button>
           <input
             aria-label="Громкость"
@@ -347,8 +398,12 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
             min={0}
             max={1}
             step={0.01}
-            value={volume}
-            onChange={(e) => setVolume(Number(e.target.value))}
+            value={muted ? 0 : volume}
+            onChange={(e) => {
+              const next = Number(e.target.value);
+              setMuted(next === 0);
+              if (next > 0) setVolume(next);
+            }}
           />
           <button
             className="icon-button"

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, readFile, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm, readFile, writeFile, stat, utimes } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { createPlaylistStore } from '../src/app/lib/playlistDb';
@@ -95,4 +95,67 @@ test('concurrent callers share one lease; corrupt data is preserved', () =>
     await a.syncPlaylistsInBackground({ force: true });
     assert.equal(await readFile(path.join(directory, 'playlists.json'), 'utf8'), 'broken');
     assert.ok((await a.getSyncStatus()).error);
+  }));
+
+test('incremental sweeps stay bounded and catch new IDs, late publications and old holes', () =>
+  fixture(async (directory) => {
+    const records = new Set([20]);
+    const calls: number[] = [];
+    const fetcher: typeof fetch = async (input) => {
+      const id = Number(String(input).match(/playlists\/(\d+)\//)?.[1]);
+      if (!id) return Response.json({ count: 20 });
+      calls.push(id);
+      return records.has(id) ? Response.json(item(id)) : new Response(null, { status: 404 });
+    };
+    const options = { directory, fetcher, batchSize: 64, lookahead: 4, delayMs: 0 };
+    const store = createPlaylistStore(options);
+    const first = await store.syncPlaylistsInBackground();
+    assert.ok(first.lastCompletedAt);
+    const db = path.join(directory, 'playlists.json');
+    await utimes(db, 100, 100);
+    const unchanged = await store.syncPlaylistsInBackground({ force: true });
+    assert.equal(unchanged.revision, first.revision);
+    assert.equal((await stat(db)).mtimeMs, 100_000);
+    records.add(21); // Near the catalogue tail, after discovery had passed this ID.
+    records.add(2); // An old missing ID, now visible.
+    records.add(51); // Several windows beyond the last known ID.
+    for (let sweep = 0; sweep < 10; sweep++) {
+      calls.length = 0;
+      const resumed = createPlaylistStore(options);
+      await resumed.syncPlaylistsInBackground({ force: true });
+      assert.ok(calls.length <= 15 + 4 + 10, 'recent, discovery and rotation windows stay bounded');
+      if (!sweep) assert.ok(calls.includes(21));
+    }
+    assert.deepEqual(new Set((await store.getLocalPlaylists()).map((p) => p.id)), records);
+    assert.ok((await store.getSyncStatus()).revision! > first.revision!);
+  }));
+
+test('migrates a long legacy sweep and retries the same recent ID after a rate limit', () =>
+  fixture(async (directory) => {
+    const calls: number[] = [];
+    let fail = false;
+    const fetcher: typeof fetch = async (input) => {
+      const id = Number(String(input).match(/playlists\/(\d+)\//)?.[1]);
+      if (!id) return Response.json({ count: 1 });
+      calls.push(id);
+      if (id === 2 && fail) return new Response(null, { status: 429 });
+      return id === 1 ? Response.json(item(id)) : new Response(null, { status: 404 });
+    };
+    const options = { directory, fetcher, batchSize: 64, lookahead: 4, delayMs: 0 };
+    const store = createPlaylistStore(options);
+    const legacy = { ...(await store.syncPlaylistsInBackground()), nextId: 1, horizon: 40_000 };
+    delete legacy.recentNextId;
+    delete legacy.recentEnd;
+    await writeFile(path.join(directory, 'playlist-sync.json'), JSON.stringify(legacy));
+    fail = true;
+    const interrupted = await store.syncPlaylistsInBackground({ force: true });
+    assert.match(interrupted.error!, /Лимит/);
+    assert.equal(interrupted.recentNextId, 2);
+    fail = false;
+    calls.length = 0;
+    const resumed = await createPlaylistStore(options).syncPlaylistsInBackground({ force: true });
+    assert.equal(calls[0], 2);
+    assert.ok(calls.includes(40_000));
+    assert.equal(resumed.nextId, 40_001);
+    assert.equal(resumed.error, null);
   }));

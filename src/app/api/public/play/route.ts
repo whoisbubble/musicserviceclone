@@ -1,65 +1,53 @@
 import { NextRequest, NextResponse } from 'next/server';
-const api = 'https://muzvizor.com/api/v1/';
+import { disposition, openAudio, SourceError, withRetries } from '@/app/lib/audioSource';
+
 export async function GET(request: NextRequest) {
-  const id = request.nextUrl.searchParams.get('audioId');
-  if (!id || !/^[a-zA-Z0-9-]{1,100}$/.test(id))
-    return NextResponse.json({ error: 'Некорректный ID аудио' }, { status: 400 });
-  const download = request.nextUrl.searchParams.get('download') === '1';
+  const params = request.nextUrl.searchParams;
+  const id = params.get('audioId') || '';
   try {
-    const token = process.env.MUZVIZOR_TOKEN;
-    const resolution = await fetch(`${api}audios/${id}/play/`, {
-      method: 'POST',
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Token ${token}` } : {}),
-      },
-      body: JSON.stringify({ audio_id: id }),
-      cache: 'no-store',
-      signal: AbortSignal.timeout(20000),
-    });
-    if (!resolution.ok)
-      return NextResponse.json(
-        { error: 'Источник не отдал ссылку на аудио' },
-        { status: resolution.status },
-      );
-    const data = await resolution.json();
-    if (typeof data.url !== 'string')
-      return NextResponse.json({ error: 'Аудио недоступно' }, { status: 404 });
-    const url = new URL(data.url, 'https://muzvizor.com');
-    if (url.protocol !== 'https:') throw new Error('Unsupported stream protocol');
-    const range = request.headers.get('range');
-    // API credentials never go to storage hosts. Signed source URLs authorize the stream.
-    const stream = await fetch(url, {
-      headers: {
-        Accept: '*/*',
-        ...(token && url.origin === 'https://muzvizor.com'
-          ? { Authorization: `Token ${token}` }
-          : {}),
-        ...(range ? { Range: range } : {}),
-      },
-      cache: 'no-store',
-      signal: AbortSignal.timeout(60000),
-    });
-    if (!stream.ok || !stream.body)
-      return NextResponse.json({ error: 'Источник не отдал аудиофайл' }, { status: stream.status });
+    const { stream, preview } = await withRetries(
+      () =>
+        openAudio(id, {
+          range: request.headers.get('range'),
+          ifRange: request.headers.get('if-range'),
+          signal: request.signal,
+        }),
+      request.signal,
+      2,
+    );
     const headers = new Headers({
-      'Cache-Control': 'no-store',
-      'X-Audio-Preview': String(Boolean(data.is_cropped)),
+      'Cache-Control': 'private, no-store',
+      'X-Audio-Preview': String(preview),
+      'Content-Disposition': disposition(
+        params.get('name') || id,
+        preview ? ' (preview).mp3' : '.mp3',
+        params.get('download') === '1',
+      ),
     });
-    for (const name of ['Content-Type', 'Content-Length', 'Content-Range', 'Accept-Ranges']) {
+    for (const name of [
+      'Content-Type',
+      'Content-Length',
+      'Content-Range',
+      'Accept-Ranges',
+      'ETag',
+      'Last-Modified',
+    ]) {
       const value = stream.headers.get(name);
       if (value) headers.set(name, value);
     }
-    const name = (request.nextUrl.searchParams.get('name') || id)
-      .replace(/[<>:"/\\|?*\x00-\x1f]/g, '_')
-      .slice(0, 160);
-    headers.set(
-      'Content-Disposition',
-      `${download ? 'attachment' : 'inline'}; filename*=UTF-8''${encodeURIComponent(name + (data.is_cropped ? ' (preview)' : '') + '.mp3')}`,
-    );
-    return new NextResponse(stream.body, { status: stream.status, headers });
-  } catch {
+    const response = new NextResponse(stream.body, { status: stream.status, headers });
+    const requestId = params.get('requestId');
+    if (params.get('download') === '1' && requestId && /^[a-f0-9-]{36}$/.test(requestId)) {
+      response.cookies.set('bc-file-' + requestId, '1', {
+        sameSite: 'strict',
+        maxAge: 120,
+        path: '/',
+      });
+    }
+    return response;
+  } catch (error) {
+    if (error instanceof SourceError)
+      return NextResponse.json({ error: error.message }, { status: error.status });
     return NextResponse.json(
       { error: 'Не удалось загрузить аудио. Повторите попытку.' },
       { status: 502 },

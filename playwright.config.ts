@@ -5,10 +5,12 @@ export default defineConfig({
   fullyParallel: false,
   use: { baseURL: process.env.TEST_BASE_URL || 'http://localhost:3000', headless: true },
   reporter: 'list',
-  webServer: {
-    command: 'npm run dev -- --port 3000',
-    url: 'http://localhost:3000',
-    reuseExistingServer: !process.env.CI,
-    timeout: 120000,
-  },
+  webServer: process.env.TEST_BASE_URL
+    ? undefined
+    : {
+        command: 'npm run dev -- --port 3000',
+        url: 'http://localhost:3000',
+        reuseExistingServer: !process.env.CI,
+        timeout: 120000,
+      },
 });

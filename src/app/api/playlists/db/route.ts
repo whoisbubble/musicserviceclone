@@ -1,4 +1,5 @@
 import { after, NextRequest, NextResponse } from 'next/server';
+import { sameOrigin } from '@/app/lib/requestOrigin';
 import { getLocalPlaylists, syncPlaylistsInBackground, getSyncStatus } from '@/app/lib/playlistDb';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -57,8 +58,7 @@ export async function GET(request: NextRequest) {
   }
 }
 export async function POST(request: NextRequest) {
-  const origin = request.headers.get('origin');
-  if (origin && origin !== request.nextUrl.origin)
+  if (!sameOrigin(request))
     return NextResponse.json({ error: 'Недопустимый источник запроса' }, { status: 403 });
   const status = await getSyncStatus();
   if (

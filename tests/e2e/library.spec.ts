@@ -58,6 +58,38 @@ test.beforeEach(async ({ page }) => {
     route.fulfill({ contentType: 'audio/wav', body: wav(), headers: { 'accept-ranges': 'bytes' } }),
   );
 });
+test('inverted BPM can be corrected without resetting the search', async ({ page }) => {
+  await page.goto('/tracks?q=artist&min=140&max=95');
+  await expect(page.getByText('Минимальный BPM выше максимального.')).toBeVisible();
+  await page.getByRole('button', { name: 'Поменять местами' }).click();
+  await expect(page).toHaveURL(/q=artist&min=95&max=140/);
+  await expect(page.locator('.track-row').first()).toBeVisible();
+});
+
+test('the last part of a large collection can be downloaded separately', async ({ page }) => {
+  await page.addInitScript(
+    (tracks) => localStorage.setItem('bostoncrew_collection', JSON.stringify(tracks)),
+    Array.from({ length: 501 }, (_, i) => track(i + 1)),
+  );
+  await page.route('**/api/collection/download**', (route) =>
+    route.fulfill({
+      json:
+        route.request().method() === 'POST'
+          ? { jobId: 'last-part' }
+          : { status: 'queued', total: 1, progress: 0 },
+    }),
+  );
+  await page.goto('/collection');
+  await page.getByRole('combobox', { name: 'Диапазон треков для ZIP' }).selectOption('2');
+  const request = page.waitForRequest(
+    (r) => r.method() === 'POST' && r.url().endsWith('/api/collection/download'),
+  );
+  await page.getByRole('button', { name: 'Скачать ZIP', exact: true }).click();
+  expect((await request).postDataJSON().tracks.map((item: { id: string }) => item.id)).toEqual([
+    'track-501',
+  ]);
+});
+
 test('audio survives pagination, navigation, reload and restores volume/position', async ({
   page,
 }) => {
@@ -89,6 +121,113 @@ test('audio survives pagination, navigation, reload and restores volume/position
     .poll(() => page.locator('audio').evaluate((a: HTMLAudioElement) => a.currentTime))
     .toBeGreaterThan(6);
   await expect(page.getByRole('button', { name: 'Воспроизвести', exact: true })).toBeVisible();
+});
+test('mute preserves the last volume across reload, even before selecting a track', async ({
+  page,
+}) => {
+  await page.goto('/tracks');
+  await expect(page.locator('.track-row')).toHaveCount(5);
+  const volume = page.getByRole('slider', { name: 'Громкость' });
+  await volume.fill('0.29');
+  await page.getByRole('button', { name: 'Выключить звук' }).click();
+  await page.reload();
+  await expect(volume).toHaveValue('0');
+  await page.getByRole('button', { name: 'Включить звук' }).click();
+  await expect(volume).toHaveValue('0.29');
+  await expect(page.locator('audio')).toHaveJSProperty('volume', 0.29);
+});
+test('the legacy player restores its queue without rewriting it during playback or seeks', async ({
+  page,
+}) => {
+  await page.addInitScript(
+    (queue) => {
+      localStorage.setItem(
+        'bc-player-v1',
+        JSON.stringify({
+          current: { track: queue[0], audioId: queue[0].audios[0].audio_id },
+          queue,
+          time: 8,
+          volume: 0.41,
+        }),
+      );
+    },
+    [track(1), track(2)],
+  );
+  await page.goto('/tracks');
+  const audio = page.locator('audio');
+  await expect
+    .poll(() => audio.evaluate((el: HTMLAudioElement) => el.currentTime))
+    .toBeGreaterThan(7);
+  await page.getByRole('button', { name: 'Очередь воспроизведения' }).click();
+  await expect(page.locator('.queue-item')).toHaveCount(2);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.queue-panel')).toBeHidden();
+  await page.evaluate(() => {
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key.startsWith('bc-player') && value.includes('track-2'))
+        document.body.dataset.queueRewritten = 'yes';
+      set.call(this, key, value);
+    };
+  });
+  await page.getByRole('button', { name: 'Воспроизвести', exact: true }).click();
+  await page.getByRole('slider', { name: 'Громкость' }).fill('0.33');
+  await page.getByRole('slider', { name: 'Позиция воспроизведения' }).fill('12');
+  await expect
+    .poll(() => audio.evaluate((el: HTMLAudioElement) => el.currentTime))
+    .toBeGreaterThan(13);
+  await page.getByRole('button', { name: 'Пауза', exact: true }).click();
+  expect(await page.evaluate(() => document.body.dataset.queueRewritten)).toBeUndefined();
+  await expect
+    .poll(() =>
+      page.evaluate(() => JSON.parse(localStorage.getItem('bc-player-position-v1')!).time),
+    )
+    .toBeGreaterThan(13);
+});
+test('MP3 errors stay in the player, and retry downloads the requested track without a new tab', async ({
+  page,
+}) => {
+  const ids: string[] = [];
+  await page.route('**/api/public/play?**&download=1**', async (route) => {
+    const query = new URL(route.request().url()).searchParams;
+    const id = query.get('audioId')!;
+    ids.push(id);
+    if (ids.length === 1) {
+      await route.fulfill({ status: 403, json: { error: 'Доступ к треку закрыт.' } });
+      return;
+    }
+    await route.fulfill({
+      contentType: 'audio/mpeg',
+      headers: {
+        'Content-Disposition': `attachment; filename="${id}.mp3"`,
+        'Set-Cookie': `bc-file-${query.get('requestId')}=1; Path=/; Max-Age=120; SameSite=Strict`,
+      },
+      body: Buffer.from('ID3'),
+    });
+  });
+  await page.goto('/tracks');
+  await page.getByRole('button', { name: 'Слушать: Test track 1' }).click();
+  await page.getByRole('button', { name: 'Скачать Test track 2' }).click();
+  const alert = page.locator('.player-error');
+  await expect(alert).toContainText('Доступ к треку закрыт.');
+  await expect(page.locator('audio')).toHaveJSProperty('paused', false);
+  await page.getByRole('button', { name: 'Следующая страница' }).click();
+  const [file] = await Promise.all([
+    page.waitForEvent('download'),
+    alert.getByText('Повторить').click(),
+  ]);
+  expect(file.suggestedFilename()).toBe('audio-2.mp3');
+  await expect(alert).toBeHidden();
+  const [current] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Скачать текущий трек' }).click(),
+  ]);
+  expect(current.suggestedFilename()).toBe('audio-1.mp3');
+  expect(ids).toEqual(['audio-2', 'audio-2', 'audio-1']);
+  await expect(page.locator('iframe[title="Передача MP3"]')).toHaveCount(0);
+  await expect(page).toHaveURL(/tracks\?page=2/);
+  expect(page.context().pages()).toHaveLength(1);
+  await expect(page.locator('audio')).toHaveJSProperty('paused', false);
 });
 test('filters and search survive a failed API and reload; collection is persistent', async ({
   page,

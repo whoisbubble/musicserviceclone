@@ -1,11 +1,11 @@
-/* Remote catalogue artwork uses native images to support source/CDN changes without a build-time allowlist. */
-/* eslint-disable @next/next/no-img-element */
 'use client';
 import { useParams } from 'next/navigation';
 import Link from '@/app/components/layout/LibraryLink';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Download, Play } from 'lucide-react';
 import TrackCard, { TrackTableHead } from '@/app/components/tracks/TrackCard';
+import PlaylistCover from '@/app/components/playlists/PlaylistCover';
+import { trackNoun } from '@/app/components/playlists/trackNoun';
 import Loader from '@/app/components/ui/Loader';
 import { usePlayer } from '@/app/components/providers/PlayerProvider';
 import { useDownloads } from '@/app/components/providers/DownloadProvider';
@@ -56,11 +56,13 @@ export default function PlaylistDetailPage() {
       {data && (
         <>
           <div className="detail-heading">
-            {data.thumbnail && <img src={data.thumbnail} alt="" />}
+            <PlaylistCover playlist={data} variant="detail" />
             <div>
               <h1>{data.title}</h1>
               {data.description && <p>{data.description}</p>}
-              <p>{data.count} треков</p>
+              <p>
+                {data.count} {trackNoun(data.count)}
+              </p>
               <div className="detail-actions">
                 <button
                   className="primary-button"

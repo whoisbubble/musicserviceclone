@@ -6,6 +6,7 @@ import { useCollection } from '@/app/hooks/useCollection';
 import { useLibraryParams } from '@/app/hooks/useLibraryParams';
 import { usePlayer } from '@/app/components/providers/PlayerProvider';
 import { useDownloads } from '@/app/components/providers/DownloadProvider';
+import { trackNoun } from '@/app/components/playlists/trackNoun';
 import SearchBar from '@/app/components/ui/SearchBar';
 import Loader from '@/app/components/ui/Loader';
 import TrackCard, { TrackTableHead } from '@/app/components/tracks/TrackCard';
@@ -18,6 +19,10 @@ function CollectionContent() {
   );
   const player = usePlayer();
   const downloads = useDownloads();
+  const parts = Math.ceil(tracks.length / 500);
+  const part = Math.max(1, Math.min(parts, Math.floor(Number(params.get('part')) || 1)));
+  const start = (part - 1) * 500;
+  const end = Math.min(start + 500, tracks.length);
   return (
     <div className="library-page">
       <div className="page-heading">
@@ -33,8 +38,8 @@ function CollectionContent() {
           onClick={() =>
             downloads.start(
               '/api/collection/download',
-              { tracks: tracks.slice(0, 500) },
-              'Моя коллекция',
+              { tracks: tracks.slice(start, end) },
+              parts > 1 ? `Моя коллекция · ${start + 1}–${end}` : 'Моя коллекция',
             )
           }
         >
@@ -44,13 +49,28 @@ function CollectionContent() {
       </div>
       <SearchBar
         initialValue={q}
-        onSearch={(q) => update({ q })}
+        onSearch={(q) => update({ q, part: undefined })}
         placeholder="Найти в коллекции…"
       />
+      {parts > 1 && (
+        <label className="list-toolbar">
+          Диапазон треков для ZIP
+          <select
+            className="secondary-button"
+            value={part}
+            onChange={(e) => update({ part: e.target.value })}
+          >
+            {Array.from({ length: parts }, (_, i) => (
+              <option key={i} value={i + 1}>
+                {i * 500 + 1}–{Math.min((i + 1) * 500, tracks.length)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <div className="list-toolbar">
         <span>
-          {tracks.length} сохранённых треков
-          {tracks.length > 500 ? ' · В ZIP попадут первые 500' : ''}
+          {tracks.length} {trackNoun(tracks.length)}
         </span>
         <button
           className="text-button"

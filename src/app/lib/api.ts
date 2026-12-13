@@ -30,6 +30,7 @@ export const api = {
       onlyHits?: boolean;
       onlyTop?: boolean;
     } = {},
+    signal?: AbortSignal,
   ) {
     const searchParams = new URLSearchParams();
     searchParams.append('path', 'tracks');
@@ -55,7 +56,9 @@ export const api = {
     if (params.onlyHits) searchParams.append('onlyHits', 'true');
     if (params.onlyTop) searchParams.append('onlyTop', 'true');
 
-    const response = await axios.get<TracksResponse>(`${PROXY_BASE}?${searchParams.toString()}`);
+    const response = await axios.get<TracksResponse>(`${PROXY_BASE}?${searchParams.toString()}`, {
+      signal,
+    });
     return response.data;
   },
 
