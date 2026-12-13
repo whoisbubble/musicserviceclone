@@ -1,7 +1,12 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { CollectionState, Track, UserCollection, CollectionTrackRecord } from '@/app/lib/types';
+import type {
+  CollectionState,
+  Track,
+  UserCollection,
+  CollectionTrackRecord,
+} from '@/app/lib/types';
 
 const STORAGE_KEY = 'bostoncrew_collection';
 
@@ -9,7 +14,10 @@ function getLocalCollection(): CollectionTrackRecord[] {
   if (typeof window === 'undefined') return [];
   try {
     const item = localStorage.getItem(STORAGE_KEY);
-    return item ? JSON.parse(item) : [];
+    const parsed = item ? JSON.parse(item) : [];
+    return Array.isArray(parsed)
+      ? parsed.filter((t) => t && typeof t.id === 'string' && Array.isArray(t.audios))
+      : [];
   } catch (error) {
     console.error('Error reading collection from local storage', error);
     return [];
@@ -21,7 +29,10 @@ function saveLocalCollection(tracks: CollectionTrackRecord[]) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(tracks));
   } catch (error) {
-    console.error('Error saving collection to local storage', error);
+    throw new Error(
+      'Не удалось сохранить коллекцию: хранилище браузера недоступно или заполнено.',
+      { cause: error },
+    );
   }
 }
 
@@ -60,13 +71,16 @@ export function useToggleCollectionTrack() {
     mutationFn: async ({ track, isSaved }: { track: Track; isSaved: boolean }) => {
       const tracks = getLocalCollection();
       let newTracks: CollectionTrackRecord[];
-      
+
       if (isSaved) {
         newTracks = tracks.filter((t) => t.id !== track.id);
       } else {
-        newTracks = [{ ...track, savedAt: new Date().toISOString() } as CollectionTrackRecord, ...tracks];
+        newTracks = [
+          { ...track, savedAt: new Date().toISOString() } as CollectionTrackRecord,
+          ...tracks,
+        ];
       }
-      
+
       saveLocalCollection(newTracks);
       return { track, saved: !isSaved, newTracks };
     },

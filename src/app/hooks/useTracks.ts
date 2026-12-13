@@ -57,17 +57,11 @@ export function useTracks(filters: TrackFilterState) {
   };
 
   const shouldWait = filters.genres.length > 0 && genresLoading;
+  const params = buildParams();
 
   return useQuery<TracksResponse>({
-    queryKey: ['tracks', filters, genres],
-    queryFn: async () => {
-      if (shouldWait) {
-        return { count: 0, tracks: [], next: null, previous: null };
-      }
-
-      return api.getTracks(buildParams());
-    },
-    enabled: !shouldWait,
+    queryKey: ['tracks', params],
+    queryFn: ({ signal }) => api.getTracks(params, signal),
+    enabled: !shouldWait && !(filters.bpmMax > 0 && filters.bpmMin > filters.bpmMax),
   });
 }
-

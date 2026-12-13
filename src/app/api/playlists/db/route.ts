@@ -1,90 +1,75 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { after, NextRequest, NextResponse } from 'next/server';
+import { sameOrigin } from '@/app/lib/requestOrigin';
 import { getLocalPlaylists, syncPlaylistsInBackground, getSyncStatus } from '@/app/lib/playlistDb';
-
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+export const maxDuration = 120;
 export async function GET(request: NextRequest) {
-  const searchParams = request.nextUrl.searchParams;
-  
-  if (searchParams.get('action') === 'status') {
-    return NextResponse.json(getSyncStatus());
-  }
-
-  const page = parseInt(searchParams.get('page') || '1', 10);
-  const query = searchParams.get('query') || '';
-  const genresParam = searchParams.getAll('genre'); // genre=1&genre=2...
-  
-  // Достаём БД
-  const playlists = getLocalPlaylists();
-
-  if (!playlists) {
-    return NextResponse.json({
-      count: 0,
-      page: 1,
-      result: [],
-      message: 'База данных пуста. Нажмите кнопку "Обновить базу плейлистов", чтобы сформировать её.',
-    });
-  }
-
-  // Фильтруем
-  let filtered = playlists;
-
-  if (query) {
-    const q = query.toLowerCase();
-    filtered = filtered.filter(
+  try {
+    const params = request.nextUrl.searchParams;
+    const status = await getSyncStatus();
+    if (
+      process.env.PLAYLIST_AUTO_SYNC !== 'false' &&
+      !status.isSyncing &&
+      (!status.nextRunAt || Date.parse(status.nextRunAt) <= Date.now())
+    ) {
+      after(async () => {
+        await syncPlaylistsInBackground();
+      });
+    }
+    if (params.get('action') === 'status') return NextResponse.json(status);
+    const playlists = await getLocalPlaylists();
+    const query = (params.get('query') || '').trim().toLocaleLowerCase('ru');
+    const genres = params.getAll('genre').map(Number).filter(Number.isFinite);
+    const filtered = playlists.filter(
       (p) =>
-        p.title.toLowerCase().includes(q) ||
-        p.description.toLowerCase().includes(q)
+        (!query || `${p.title} ${p.description}`.toLocaleLowerCase('ru').includes(query)) &&
+        (!genres.length || p.genres.some((g) => genres.includes(g))),
+    );
+    const sort = params.get('sort');
+    const date = (p: (typeof playlists)[number]) => Date.parse(p.date_updated) || 0;
+    filtered.sort((a, b) =>
+      sort === 'date_desc'
+        ? date(b) - date(a)
+        : sort === 'date_asc'
+          ? date(a) - date(b)
+          : sort === 'tracks_desc'
+            ? b.count - a.count
+            : sort === 'tracks_asc'
+              ? a.count - b.count
+              : b.id - a.id,
+    );
+    const count = filtered.length;
+    const page = Math.max(
+      1,
+      Math.min(Math.floor(Number(params.get('page')) || 1), Math.ceil(count / 20) || 1),
+    );
+    return NextResponse.json({
+      count,
+      page,
+      result: filtered.slice((page - 1) * 20, page * 20),
+      status,
+    });
+  } catch {
+    return NextResponse.json(
+      { error: 'Не удалось прочитать каталог. Проверьте хранилище сервера.' },
+      { status: 500 },
     );
   }
-
-  if (genresParam && genresParam.length > 0) {
-    const genreIds = genresParam.map((g) => parseInt(g, 10)).filter((g) => !isNaN(g));
-    if (genreIds.length > 0) {
-      filtered = filtered.filter((p) =>
-        p.genres.some((g) => genreIds.includes(g))
-      );
-    }
-  }
-
-  // Пагинация (на странице по умолчанию 20 элементов)
-  const LIMIT = 20;
-  const count = filtered.length;
-  
-  // Сортировка
-  const sort = searchParams.get('sort');
-  if (sort === 'date_desc') {
-    filtered.sort((a, b) => new Date(b.date_updated).getTime() - new Date(a.date_updated).getTime());
-  } else if (sort === 'date_asc') {
-    filtered.sort((a, b) => new Date(a.date_updated).getTime() - new Date(b.date_updated).getTime());
-  } else if (sort === 'tracks_desc') {
-    filtered.sort((a, b) => b.count - a.count);
-  } else if (sort === 'tracks_asc') {
-    filtered.sort((a, b) => a.count - b.count);
-  } else {
-    // По умолчанию самые новые по id
-    filtered.sort((a, b) => b.id - a.id);
-  }
-
-  const start = (page - 1) * LIMIT;
-  const end = start + LIMIT;
-  const paginatedResult = filtered.slice(start, end);
-
-  return NextResponse.json({
-    count,
-    page,
-    result: paginatedResult,
-  });
 }
-
 export async function POST(request: NextRequest) {
-  const status = getSyncStatus();
-  if (status.isSyncing) {
-    return NextResponse.json({ message: 'Синхронизация уже идет', status }, { status: 400 });
-  }
-
-  const searchParams = request.nextUrl.searchParams;
-  const full = searchParams.get('full') === 'true';
-
-  // Принудительный запуск синхронизации (по умолчанию инкрементальный поиск)
-  syncPlaylistsInBackground({ full });
-  return NextResponse.json({ message: 'Синхронизация запущена в фоновом режиме.' });
+  if (!sameOrigin(request))
+    return NextResponse.json({ error: 'Недопустимый источник запроса' }, { status: 403 });
+  const status = await getSyncStatus();
+  if (
+    status.isSyncing ||
+    (status.nextRunAt && Date.parse(status.nextRunAt) > Date.now() && status.error)
+  )
+    return NextResponse.json(status, { status: 202 });
+  if (status.lastStartedAt && Date.now() - Date.parse(status.lastStartedAt) < 30_000)
+    return NextResponse.json(status, { status: 202 });
+  after(async () => {
+    await syncPlaylistsInBackground({ force: true });
+  });
+  return NextResponse.json({ ...status, isSyncing: true }, { status: 202 });
 }

@@ -1,0 +1,56 @@
+.frame {
+  position: relative;
+  overflow: hidden;
+}
+
+.image {
+  object-fit: cover;
+}
+
+.cardMedia {
+  position: relative;
+  min-width: 0;
+}
+
+.cardLink {
+  display: block;
+  border-radius: 10px;
+}
+
+.cardMedia .cardDownload {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  gap: 5px;
+  min-height: 36px;
+  padding: 6px 11px;
+  box-shadow: 0 2px 6px #0001;
+}
+
+/* Preserve the header's geometry even when the source has no artwork. */
+.detail {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 112px;
+  aspect-ratio: 1;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.detail + div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .cardMedia .cardDownload {
+    min-height: 44px;
+  }
+
+  .detail {
+    width: 72px;
+    border-radius: 8px;
+  }
+}

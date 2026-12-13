@@ -49,3 +49,8 @@ prisma/dev.db
 
 
 data/
+
+work/
+test-results/
+playwright-report/
+!.env.example

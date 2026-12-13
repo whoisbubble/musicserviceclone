@@ -1,220 +1,191 @@
 'use client';
-
-import { useState, useEffect, Suspense } from 'react';
-import { DatabaseZap } from 'lucide-react';
-import { useRouter, usePathname, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useRef } from 'react';
+import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
+import { RefreshCw, Check, Radio, List, LayoutGrid } from 'lucide-react';
 import { usePlaylists } from '@/app/hooks/usePlaylists';
 import { useGenres } from '@/app/hooks/useGenres';
-import type { PlaylistFilterState } from '@/app/lib/types';
-import SearchBar from '@/app/components/ui/SearchBar';
+import { useLibraryParams } from '@/app/hooks/useLibraryParams';
+import PlaylistRow from '@/app/components/playlists/PlaylistRow';
 import PlaylistCard from '@/app/components/playlists/PlaylistCard';
+import SearchBar from '@/app/components/ui/SearchBar';
 import Pagination from '@/app/components/ui/Pagination';
 import Loader from '@/app/components/ui/Loader';
-import PremiumNotice from '@/app/components/ui/PremiumNotice';
-import { useAccessState } from '@/app/components/providers/AccessProvider';
-
-const ITEMS_PER_PAGE = 20;
-const quickSearches = ['pop', 'hip hop', 'house', 'techno', 'bass', 'rnb', 'blend', 'mtv'];
-
+import type { PlaylistFilterState } from '@/app/lib/types';
+import type { SyncState } from '@/app/lib/playlistDb';
+type SyncStatus = SyncState & { isSyncing: boolean };
+const statusKey = ['playlist-sync'] as const;
 function PlaylistsContent() {
-  const access = useAccessState();
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-
-  const [filters, setFilters] = useState<PlaylistFilterState>(() => {
-    const pageStr = searchParams.get('page');
-    const search = searchParams.get('search') || '';
-    const genresStr = searchParams.get('genres');
-    const sort = searchParams.get('sort') as any || '';
-    return {
-      search,
-      genres: genresStr ? genresStr.split(',').map(Number) : [],
-      page: pageStr ? parseInt(pageStr, 10) : 1,
-      sort,
-    };
-  });
-
-  useEffect(() => {
-    const params = new URLSearchParams();
-    if (filters.search) params.set('search', filters.search);
-    if (filters.page > 1) params.set('page', filters.page.toString());
-    if (filters.genres.length > 0) params.set('genres', filters.genres.join(','));
-    if (filters.sort) params.set('sort', filters.sort);
-    
-    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
-  }, [filters, pathname, router]);
-  const [isSyncing, setIsSyncing] = useState(false);
-  const [syncStatus, setSyncStatus] = useState({ currentId: 0, maxId: 0, addedOrUpdated: 0 });
-
-  useEffect(() => {
-    const checkStatus = async () => {
-      try {
-        const res = await fetch('/api/playlists/db?action=status');
-        if (res.ok) {
-          const data = await res.json();
-          if (data.isSyncing) {
-            setIsSyncing(true);
-            setSyncStatus(data);
-          }
-        }
-      } catch (err) {}
-    };
-    checkStatus();
-  }, []);
-
-  useEffect(() => {
-    let interval: NodeJS.Timeout;
-    if (isSyncing) {
-      interval = setInterval(async () => {
-        try {
-          const res = await fetch('/api/playlists/db?action=status');
-          if (res.ok) {
-            const data = await res.json();
-            setSyncStatus(data);
-            if (!data.isSyncing) {
-              setIsSyncing(false);
-              window.location.reload();
-            }
-          }
-        } catch (err) {}
-      }, 2000);
-    }
-    return () => clearInterval(interval);
-  }, [isSyncing]);
-
-  const { data, isLoading, error } = usePlaylists(filters);
+  const { params, update } = useLibraryParams();
+  const client = useQueryClient();
+  const filters: PlaylistFilterState = {
+    search: params.get('q') || '',
+    genres: params.getAll('genre').map(Number),
+    page: Math.max(1, Number(params.get('page')) || 1),
+    sort: (params.get('sort') || undefined) as PlaylistFilterState['sort'],
+  };
+  const { data, isLoading, error, refetch } = usePlaylists(filters);
   const { data: genres = [] } = useGenres();
-
-  const totalCount = data?.count || 0;
-  const totalPages = Math.ceil(totalCount / ITEMS_PER_PAGE);
-  const playlists = data?.results || [];
-
-  if (!access.hasAccess) {
-    return (
-      <PremiumNotice
-        title="Плейлисты доступны по подписке"
-        description="Готовые подборки, связанные архивы и полные тематические разборы открываются после оплаты."
-      />
-    );
-  }
-
-  const handleSearch = (query: string) => {
-    setFilters((prev) => ({ ...prev, search: query, page: 1 }));
-  };
-
-  const toggleGenre = (genreId: number) => {
-    const newGenres = filters.genres.includes(genreId)
-      ? filters.genres.filter((id) => id !== genreId)
-      : [...filters.genres, genreId];
-
-    setFilters((prev) => ({ ...prev, genres: newGenres, page: 1 }));
-  };
-
-  const handleUpdateDb = async () => {
-    try {
-      setIsSyncing(true);
-      const res = await fetch('/api/playlists/db', { method: 'POST' });
-      if (res.ok || res.status === 400) {
-        // 400 means already syncing
-      } else {
-        alert('Ошибка при запуске обновления базы плейлистов.');
-        setIsSyncing(false);
-      }
-    } catch (err) {
-      alert('Ошибка соединения при запуске обновления.');
-      setIsSyncing(false);
+  const status = useQuery<SyncStatus>({
+    queryKey: statusKey,
+    staleTime: 0,
+    queryFn: async ({ signal }) => {
+      const r = await fetch('/api/playlists/db?action=status', { signal });
+      if (!r.ok) throw new Error('Не удалось проверить обновление');
+      return r.json();
+    },
+    refetchInterval: ({ state }) => {
+      const next = state.data?.nextRunAt;
+      if (state.error || !next || state.data?.isSyncing) return 5000;
+      return Math.max(5000, Math.min(60_000, Date.parse(next) - Date.now() + 500));
+    },
+  });
+  // Progress counters and lock changes do not affect the displayed catalogue.
+  const revision = status.data ? (status.data.revision ?? 0) : undefined;
+  const lastRevision = useRef(revision);
+  useEffect(() => {
+    if (revision === undefined) return;
+    if (lastRevision.current !== undefined && lastRevision.current !== revision) {
+      void client.invalidateQueries({ queryKey: ['playlists'] });
     }
-  };
-
+    lastRevision.current = revision;
+  }, [client, revision]);
+  const sync = useMutation({
+    mutationFn: async () => {
+      const r = await fetch('/api/playlists/db', { method: 'POST' });
+      if (!r.ok) throw new Error('Не удалось начать обновление');
+      return r.json();
+    },
+    onSuccess: (next: SyncStatus) => client.setQueryData(statusKey, next),
+  });
+  const working = status.data?.isSyncing || sync.isPending;
   return (
-    <div className="space-y-7">
-      <section className="flex flex-col gap-6 mb-4 mt-2">
-        <div className="flex flex-col gap-2">
-          <h1 className="text-4xl md:text-5xl font-black tracking-tight text-white">
-            Плейлисты.
+    <div className="library-page">
+      <div className="page-heading">
+        <div>
+          <h1>
+            Плейлисты<span className="heading-dot">.</span>
           </h1>
-          <p className="text-[var(--text-muted)] text-lg">Готовые подборки для поиска и выступлений.</p>
+          <p>Готовые подборки. Больше времени на музыку.</p>
         </div>
-
-        {genres.length > 0 && (
-          <div className="flex flex-wrap gap-2 mt-2">
-            {genres.slice(0, 12).map((genre) => (
-              <button
-                key={genre.id}
-                onClick={() => toggleGenre(genre.id)}
-                className={filters.genres.includes(genre.id) ? 'primary-button px-4 py-2.5 text-sm rounded-full' : 'secondary-button px-4 py-2.5 text-sm rounded-full'}
-              >
-                {genre.name}
-              </button>
-            ))}
-          </div>
-        )}
-      </section>
-
-      <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
-        <div className="flex-1 w-full">
-          <SearchBar
-            onSearch={handleSearch}
-            initialValue={filters.search}
-            placeholder="Например: afro, warm up, peak time, vocal edits..."
-          />
-        </div>
-        
-        <select
-          value={filters.sort || ''}
-          onChange={(e) => setFilters(prev => ({ ...prev, sort: e.target.value as PlaylistFilterState['sort'], page: 1 }))}
-          className="secondary-button px-4 py-[14px] text-sm outline-none appearance-none cursor-pointer bg-transparent border border-[var(--border-color)] text-white h-[48px] rounded-full"
-        >
-          <option value="">По умолчанию (Новые)</option>
-          <option value="date_desc">Сначала обновленные</option>
-          <option value="date_asc">Сначала старые</option>
-          <option value="tracks_desc">Больше треков</option>
-          <option value="tracks_asc">Меньше треков</option>
-        </select>
-
-        <button
-          onClick={handleUpdateDb}
-          disabled={isSyncing}
-          className={`secondary-button flex items-center gap-2 whitespace-nowrap px-4 py-[14px] text-sm font-medium h-[48px] rounded-full ${isSyncing ? 'opacity-50 cursor-wait' : ''}`}
-          title="Обновить базу плейлистов"
-        >
-          <DatabaseZap className={`h-4 w-4 ${isSyncing ? 'animate-spin' : ''}`} />
-          {isSyncing ? 'Синхронизация...' : 'Обновить базу'}
+        <button className="secondary-button" disabled={working} onClick={() => sync.mutate()}>
+          <RefreshCw size={16} className={working ? 'animate-spin' : ''} />
+          {working ? 'Обновляем' : 'Проверить новые'}
         </button>
       </div>
-      
-      {isSyncing && (
-        <div className="text-sm text-[var(--accent-strong)] animate-pulse">
-          Проверка новых плейлистов... (ID: {syncStatus.currentId || '...'}). Добавлено/обновлено: {syncStatus.addedOrUpdated}. По завершении страница обновится автоматически.
+      <div className="sync-strip" role="status">
+        {working ? <Radio size={16} /> : <Check size={16} />}
+        <span>
+          {status.data?.error ||
+            (working
+              ? `Ищем новые подборки. Уже в каталоге: ${status.data?.total || 0}`
+              : status.data?.lastCompletedAt
+                ? `Каталог обновлён ${new Date(status.data.lastCompletedAt).toLocaleString('ru-RU')}`
+                : 'Каталог пополняется автоматически. Можно пользоваться во время обновления.')}{' '}
+          {(sync.error || status.error) &&
+            'Не удалось проверить обновление. Повторим автоматически.'}
+        </span>
+      </div>
+      <div className="playlist-toolbar">
+        <SearchBar
+          initialValue={filters.search}
+          onSearch={(q) => update({ q, page: 1 })}
+          placeholder="Поиск по названию или настроению…"
+        />
+        <label className="sr-only" htmlFor="playlist-sort">
+          Сортировка
+        </label>
+        <select
+          id="playlist-sort"
+          value={filters.sort || ''}
+          onChange={(e) => update({ sort: e.target.value, page: 1 })}
+        >
+          <option value="">Сначала новые</option>
+          <option value="date_desc">Недавно обновлены</option>
+          <option value="tracks_desc">Больше треков</option>
+          <option value="tracks_asc">Меньше треков</option>
+          <option value="date_asc">Сначала старые</option>
+        </select>
+        <label className="sr-only" htmlFor="playlist-genre">
+          Жанр плейлиста
+        </label>
+        <select
+          id="playlist-genre"
+          value={filters.genres[0] || ''}
+          onChange={(e) => update({ genre: e.target.value, page: 1 })}
+        >
+          <option value="">Все жанры</option>
+          {genres.map((g) => (
+            <option key={g.id} value={g.id}>
+              {g.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="list-toolbar">
+        <span>{data ? `${data.count.toLocaleString('ru-RU')} подборок` : 'Подборки'}</span>
+        <div className="view-toggle">
+          <button
+            className="icon-button"
+            aria-label="Плейлисты списком"
+            aria-pressed={params.get('view') !== 'grid'}
+            onClick={() => update({ view: undefined })}
+          >
+            <List size={17} />
+          </button>
+          <button
+            className="icon-button"
+            aria-label="Плейлисты карточками"
+            aria-pressed={params.get('view') === 'grid'}
+            onClick={() => update({ view: 'grid' })}
+          >
+            <LayoutGrid size={17} />
+          </button>
+        </div>
+      </div>
+      {error && (
+        <div className="error-state" role="alert">
+          Не удалось загрузить каталог.
+          <button className="secondary-button" onClick={() => refetch()}>
+            Повторить
+          </button>
         </div>
       )}
-
-      {isLoading && <Loader />}
-
-      {error && <div className="empty-state text-[var(--danger)]">Ошибка загрузки плейлистов.</div>}
-
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-        {playlists.map((playlist) => (
-          <PlaylistCard key={playlist.id} playlist={playlist} />
-        ))}
-      </div>
-
-      {playlists.length === 0 && !isLoading && (
-        <div className="empty-state">Плейлисты не найдены. Попробуйте другой запрос.</div>
+      {isLoading ? (
+        <Loader />
+      ) : (
+        <div className={params.get('view') === 'grid' ? 'playlist-grid' : 'playlist-list'}>
+          {data?.results.map((playlist) =>
+            params.get('view') === 'grid' ? (
+              <PlaylistCard key={playlist.id} playlist={playlist} />
+            ) : (
+              <PlaylistRow key={playlist.id} playlist={playlist} />
+            ),
+          )}
+        </div>
       )}
-
-      {totalPages > 1 && (
-        <Pagination
-          currentPage={filters.page}
-          totalPages={totalPages}
-          onPageChange={(page) => setFilters((prev) => ({ ...prev, page }))}
-        />
+      {!isLoading && !error && !data?.results.length && (
+        <div className="empty-state">
+          <h2>
+            {filters.search || filters.genres.length ? 'Подборки не найдены' : 'Собираем каталог'}
+          </h2>
+          <p>
+            {filters.search || filters.genres.length
+              ? 'Попробуйте другой запрос или жанр.'
+              : 'Первые плейлисты появятся автоматически. Обновлять страницу не нужно.'}
+          </p>
+        </div>
       )}
+      <Pagination
+        currentPage={data?.page || filters.page}
+        totalPages={Math.ceil((data?.count || 0) / 20)}
+        onPageChange={(page) => {
+          update({ page });
+          window.scrollTo({ top: 0 });
+        }}
+      />
     </div>
   );
 }
-
 export default function PlaylistsPage() {
   return (
     <Suspense fallback={<Loader />}>

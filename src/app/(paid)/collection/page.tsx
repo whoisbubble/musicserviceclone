@@ -1,95 +1,121 @@
 'use client';
-
+import { Suspense } from 'react';
 import Link from 'next/link';
-import { Heart, LibraryBig, Sparkles } from 'lucide-react';
-import { useAccessState } from '@/app/components/providers/AccessProvider';
-import TrackCard from '@/app/components/tracks/TrackCard';
-import Loader from '@/app/components/ui/Loader';
+import { Download, Play, Heart } from 'lucide-react';
 import { useCollection } from '@/app/hooks/useCollection';
-
-function formatUpdatedAt(value: string) {
-  return new Date(value).toLocaleDateString('ru-RU', {
-    day: 'numeric',
-    month: 'long',
-  });
-}
-
-export default function CollectionPage() {
-  const { data, isLoading, error } = useCollection();
-
-  if (isLoading) {
-    return <Loader />;
-  }
-
-  if (error || !data) {
-    return (
-      <div className="panel-card p-8 text-center text-sm text-[var(--danger)]">
-        Не удалось загрузить коллекцию.
-      </div>
-    );
-  }
-
+import { useLibraryParams } from '@/app/hooks/useLibraryParams';
+import { usePlayer } from '@/app/components/providers/PlayerProvider';
+import { useDownloads } from '@/app/components/providers/DownloadProvider';
+import { trackNoun } from '@/app/components/playlists/trackNoun';
+import SearchBar from '@/app/components/ui/SearchBar';
+import Loader from '@/app/components/ui/Loader';
+import TrackCard, { TrackTableHead } from '@/app/components/tracks/TrackCard';
+function CollectionContent() {
+  const { data, isLoading, error, refetch } = useCollection();
+  const { params, update } = useLibraryParams();
+  const q = params.get('q') || '';
+  const tracks = (data?.tracks || []).filter((t) =>
+    `${t.title} ${t.artist}`.toLowerCase().includes(q.toLowerCase()),
+  );
+  const player = usePlayer();
+  const downloads = useDownloads();
+  const parts = Math.ceil(tracks.length / 500);
+  const part = Math.max(1, Math.min(parts, Math.floor(Number(params.get('part')) || 1)));
+  const start = (part - 1) * 500;
+  const end = Math.min(start + 500, tracks.length);
   return (
-    <div className="space-y-8">
-      <section className="hero-panel p-6 md:p-8">
-        <div className="flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
-          <div className="max-w-3xl">
-            <p className="section-kicker">curated vault</p>
-            <h1 className="mt-3 text-3xl font-semibold text-white md:text-5xl">{data.title}</h1>
-            <p className="mt-4 text-sm leading-7 text-[var(--text-muted)] md:text-base">
-              Здесь лежат сохранённые треки, к которым хочется возвращаться без повторного поиска. Кнопка сохранения доступна в карточках треков по всему сайту.
-            </p>
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2 xl:min-w-[320px]">
-            <div className="stat-card">
-              <div className="flex items-center gap-3">
-                <Heart className="h-5 w-5 text-[var(--accent-strong)]" />
-                <span className="text-xs uppercase tracking-[0.22em] text-[var(--text-soft)]">
-                  saved tracks
-                </span>
-              </div>
-              <div className="mt-4 text-4xl font-semibold text-white">{data.trackCount}</div>
-            </div>
-
-            <div className="stat-card">
-              <div className="flex items-center gap-3">
-                <Sparkles className="h-5 w-5 text-[var(--accent-strong)]" />
-                <span className="text-xs uppercase tracking-[0.22em] text-[var(--text-soft)]">
-                  updated
-                </span>
-              </div>
-              <div className="mt-4 text-lg font-semibold text-white">{formatUpdatedAt(data.updatedAt)}</div>
-            </div>
-          </div>
+    <div className="library-page">
+      <div className="page-heading">
+        <div>
+          <h1>
+            Моя коллекция<span className="heading-dot">.</span>
+          </h1>
+          <p>Твои находки. Сохранены в этом браузере.</p>
         </div>
-      </section>
-
-      <section className="panel-card p-5 md:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="section-kicker">saved list</p>
-            <h2 className="mt-2 text-2xl font-semibold text-white">Мои сохранённые треки</h2>
-          </div>
-
-          <Link href="/tracks" className="secondary-button">
-            <LibraryBig className="h-4 w-4" />
-            В каталог
+        <button
+          className="secondary-button"
+          disabled={!tracks.length}
+          onClick={() =>
+            downloads.start(
+              '/api/collection/download',
+              { tracks: tracks.slice(start, end) },
+              parts > 1 ? `Моя коллекция · ${start + 1}–${end}` : 'Моя коллекция',
+            )
+          }
+        >
+          <Download size={16} />
+          Скачать ZIP
+        </button>
+      </div>
+      <SearchBar
+        initialValue={q}
+        onSearch={(q) => update({ q, part: undefined })}
+        placeholder="Найти в коллекции…"
+      />
+      {parts > 1 && (
+        <label className="list-toolbar">
+          Диапазон треков для ZIP
+          <select
+            className="secondary-button"
+            value={part}
+            onChange={(e) => update({ part: e.target.value })}
+          >
+            {Array.from({ length: parts }, (_, i) => (
+              <option key={i} value={i + 1}>
+                {i * 500 + 1}–{Math.min((i + 1) * 500, tracks.length)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <div className="list-toolbar">
+        <span>
+          {tracks.length} {trackNoun(tracks.length)}
+        </span>
+        <button
+          className="text-button"
+          disabled={!tracks.length}
+          onClick={() => player.play(tracks[0], tracks)}
+        >
+          <Play size={14} />
+          Слушать коллекцию
+        </button>
+      </div>
+      {isLoading && <Loader />}
+      {error && (
+        <div className="error-state">
+          Не удалось прочитать коллекцию.<button onClick={() => refetch()}>Повторить</button>
+        </div>
+      )}
+      {tracks.length > 0 && (
+        <div className="track-table">
+          <TrackTableHead />
+          {tracks.map((track, i) => (
+            <TrackCard key={track.id} track={track} queue={tracks} index={i} />
+          ))}
+        </div>
+      )}
+      {!isLoading && !error && !tracks.length && (
+        <div className="empty-state">
+          <Heart className="mx-auto mb-4" size={30} />
+          <h2>{q ? 'Ничего не найдено' : 'Здесь будет твой звук'}</h2>
+          <p>
+            {q
+              ? 'Попробуйте другой запрос.'
+              : 'Нажимай на сердечко рядом с треком, чтобы добавить его сюда.'}
+          </p>
+          <Link className="secondary-button" href="/tracks">
+            Найти музыку
           </Link>
         </div>
-
-        {data.tracks.length === 0 ? (
-          <div className="empty-state mt-6">
-            Пока пусто. Откройте каталог и сохраните несколько треков в коллекцию.
-          </div>
-        ) : (
-          <div className="mt-6 space-y-4">
-            {data.tracks.map((track) => (
-              <TrackCard key={`${track.id}-${track.savedAt}`} track={track} />
-            ))}
-          </div>
-        )}
-      </section>
+      )}
     </div>
+  );
+}
+export default function CollectionPage() {
+  return (
+    <Suspense fallback={<Loader />}>
+      <CollectionContent />
+    </Suspense>
   );
 }

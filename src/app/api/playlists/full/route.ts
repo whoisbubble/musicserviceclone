@@ -25,27 +25,26 @@ export async function GET(request: NextRequest) {
   const id = request.nextUrl.searchParams.get('id');
   const limit = request.nextUrl.searchParams.get('limit');
 
-  if (!id) {
+  if (!id || !/^[1-9]\d{0,8}$/.test(id)) {
     return NextResponse.json({ error: 'id is required' }, { status: 400 });
   }
 
   const query = new URLSearchParams();
-  if (limit) query.set('limit', limit);
+  if (limit) query.set('limit', String(Math.max(1, Math.min(Number(limit) || 50, 5000))));
 
-  const url = `${MUZVIZOR_API}/playlists/${id}/${
-    query.toString() ? `?${query.toString()}` : ''
-  }`;
+  const url = `${MUZVIZOR_API}/playlists/${id}/${query.toString() ? `?${query.toString()}` : ''}`;
 
   try {
     const response = await fetch(url, {
       headers: getHeaders(),
+      signal: AbortSignal.timeout(20000),
       cache: 'no-store',
     });
 
     if (!response.ok) {
       return NextResponse.json(
         { error: 'Failed to load playlist', status: response.status },
-        { status: response.status }
+        { status: response.status },
       );
     }
 
